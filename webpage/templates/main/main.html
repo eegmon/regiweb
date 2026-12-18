@@ -174,8 +174,30 @@
           <h2 id="popup-meal-title">오늘의 급식 🍱</h2>
           <button type="button" class="popup-card__close" id="popup-meal-close" aria-label="팝업 닫기">×</button>
         </div>
-        <div class="popup-card__body" id="popup-meal-body" style="text-align: center; font-size: 1.1rem; padding-top: 30px; padding-bottom: 30px;">
+        <div class="popup-card__body">
+          <form id="meal-search-form" style="display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 20px;">
+            <label style="display: grid; gap: 6px; flex: 1 1 140px;">
+              시작일
+              <input type="date" id="meal-from-date" required />
+            </label>
+            <label style="display: grid; gap: 6px; flex: 1 1 140px;">
+              종료일
+              <input type="date" id="meal-to-date" required />
+            </label>
+            <label style="display: grid; gap: 6px; flex: 1 1 120px;">
+              식사 구분
+              <select id="meal-code">
+                <option value="">전체</option>
+                <option value="1">조식</option>
+                <option value="2">중식</option>
+                <option value="3">석식</option>
+              </select>
+            </label>
+            <button type="submit" class="popup-card__action popup-card__action--primary">조회</button>
+          </form>
+          <div id="popup-meal-body" aria-live="polite" style="text-align: center; font-size: 1.1rem;">
           급식 정보를 불러오는 중입니다...
+          </div>
         </div>
       </div>
     </div>
@@ -282,12 +304,110 @@
         var openMealBtn = document.getElementById('open-meal-popup');
         var closeMealBtn = document.getElementById('popup-meal-close');
         var mealBody = document.getElementById('popup-meal-body');
+        var mealSearchForm = document.getElementById('meal-search-form');
+        var mealFromDate = document.getElementById('meal-from-date');
+        var mealToDate = document.getElementById('meal-to-date');
+        var mealCode = document.getElementById('meal-code');
 
-        if (!mealPopup || !openMealBtn || !closeMealBtn || !mealBody) return;
+        if (!mealPopup || !openMealBtn || !closeMealBtn || !mealBody || !mealSearchForm || !mealFromDate || !mealToDate || !mealCode) return;
 
         function closeMealPopup() {
           mealPopup.classList.remove('is-visible');
           mealPopup.setAttribute('aria-hidden', 'true');
+        }
+
+        function formatLocalDate(date) {
+          var yyyy = date.getFullYear();
+          var mm = String(date.getMonth() + 1).padStart(2, '0');
+          var dd = String(date.getDate()).padStart(2, '0');
+          return yyyy + '-' + mm + '-' + dd;
+        }
+
+        function showMessage(message) {
+          mealBody.textContent = message;
+        }
+
+        function showMeals(rows) {
+          mealBody.replaceChildren();
+
+          rows.forEach(function (row) {
+            var meal = document.createElement('section');
+            meal.style.marginBottom = '20px';
+
+            var heading = document.createElement('h3');
+            heading.style.cssText = 'font-size:1.05rem; margin:0 0 8px; color:#0f172a;';
+            heading.textContent = row.MLSV_YMD + ' · ' + (row.MMEAL_SC_NM || '급식');
+            meal.appendChild(heading);
+
+            var dishes = document.createElement('p');
+            dishes.style.cssText = 'line-height:1.8; color:#334155; margin:0 0 8px; white-space:pre-wrap;';
+            dishes.textContent = (row.DDISH_NM || '')
+              .replace(/\([^)]*\)/g, '')
+              .replace(/<br\s*\/?>/gi, '\n')
+              .trim();
+            meal.appendChild(dishes);
+
+            if (row.CAL_INFO) {
+              var calories = document.createElement('p');
+              calories.style.cssText = 'font-size:0.9rem; color:#64748b; margin:0;';
+              calories.textContent = '총 칼로리: ' + row.CAL_INFO;
+              meal.appendChild(calories);
+            }
+
+            mealBody.appendChild(meal);
+          });
+        }
+
+        function loadMeals() {
+          if (!mealFromDate.value || !mealToDate.value || mealFromDate.value > mealToDate.value) {
+            showMessage('조회 기간을 확인해 주세요.');
+            return;
+          }
+
+          showMessage('🔄 급식 정보를 불러오는 중입니다...');
+
+          var apiKey = '94b648e2e1334d8796b0339d2f5ebcef';
+          var params = new URLSearchParams({
+            KEY: apiKey,
+            Type: 'json',
+            pIndex: '1',
+            pSize: '100',
+            ATPT_OFCDC_SC_CODE: 'J10',
+            SD_SCHUL_CODE: '7530851'
+          });
+
+          if (mealFromDate.value === mealToDate.value) {
+            params.set('MLSV_YMD', mealFromDate.value.replace(/-/g, ''));
+          } else {
+            params.set('MLSV_FROM_YMD', mealFromDate.value.replace(/-/g, ''));
+            params.set('MLSV_TO_YMD', mealToDate.value.replace(/-/g, ''));
+          }
+          if (mealCode.value) params.set('MMEAL_SC_CODE', mealCode.value);
+
+          var apiUrl = 'https://open.neis.go.kr/open/api/hub/mealServiceDietInfo?' + params.toString();
+
+          fetch(apiUrl)
+            .then(function (response) {
+              if (!response.ok) throw new Error('HTTP ' + response.status);
+              return response.json();
+            })
+            .then(function (data) {
+              var mealInfo = data.mealServiceDietInfo;
+              var rows = mealInfo && mealInfo[1] && Array.isArray(mealInfo[1].row) ? mealInfo[1].row : [];
+
+              if (rows.length) {
+                showMeals(rows);
+              } else if (data.RESULT && data.RESULT.CODE === 'INFO-200') {
+                showMessage('🍱 선택한 기간에는 급식 정보가 없습니다.');
+              } else {
+                console.error('급식 API 응답 오류:', data.RESULT || data);
+                showMessage('❌ 급식 정보를 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+              }
+            })
+            .catch(function (error) {
+              console.error('급식 API 에러:', error);
+              showMessage('❌ 급식 정보를 원활하게 가져오지 못했습니다. 네트워크를 확인해 주세요.');
+            });
         }
 
         closeMealBtn.addEventListener('click', closeMealPopup);
@@ -298,45 +418,20 @@
           if (e.key === 'Escape') closeMealPopup();
         });
 
+        mealSearchForm.addEventListener('submit', function (event) {
+          event.preventDefault();
+          loadMeals();
+        });
+
         openMealBtn.addEventListener('click', function () {
           mealPopup.classList.add('is-visible');
           mealPopup.setAttribute('aria-hidden', 'false');
-          mealBody.innerHTML = '🔄 급식 정보를 불러오는 중입니다...';
-
-          var today = new Date();
-          var yyyy = today.getFullYear();
-          var mm = String(today.getMonth() + 1).padStart(2, '0');
-          var dd = String(today.getDate()).padStart(2, '0');
-          var ymd = yyyy + mm + dd;
-
-          var apiKey = '94b648e2e1334d8796b0339d2f5ebcef'; 
-          var apiUrl = `https://open.neis.go.kr/open/api/hub/mealServiceDietInfo?Type=json&pIndex=1&pSize=10&ATPT_OFCDC_SC_CODE=J10&SD_SCHUL_CODE=7530851&MLSV_YMD=${ymd}&KEY=${apiKey}`;
-
-          fetch(apiUrl)
-            .then(response => response.json())
-            .then(data => {
-              if (data.mealServiceDietInfo) {
-                var row = data.mealServiceDietInfo[1].row[0];
-                var dish = row.DDISH_NM;
-                
-                // 알레르기 유발 식재료 번호 및 불필요한 공백 정제
-                dish = dish.replace(/\([^)]*\)/g, '').replace(/<br\/>/g, '\n').trim();
-                var kcal = row.CAL_INFO;
-
-                mealBody.innerHTML = `<div style="font-weight:700; color:#0f172a; margin-bottom:12px; font-size:1.2rem;">[${row.MMEAL_SC_NM}]</div>` + 
-                                     `<div style="line-height:1.8; color:#334155; margin-bottom:18px; white-space:pre-wrap;">${dish}</div>` + 
-                                     `<div style="font-size:0.9rem; color:#64748b; background:#f1f5f9; display:inline-block; padding:4px 12px; border-radius:999px;">🔥 총 칼로리: ${kcal}</div>`;
-              } else {
-                mealBody.innerHTML = '🍱 오늘은 급식 정보가 없거나 주말/공휴일입니다.';
-              }
-            })
-            .catch(error => {
-              console.error('급식 API 에러:', error);
-              mealBody.innerHTML = '❌ 급식 정보를 원활하게 가져오지 못했습니다. 네트워크를 확인해 주세요.';
-            });
+          mealFromDate.value = formatLocalDate(new Date());
+          mealToDate.value = mealFromDate.value;
+          mealCode.value = '';
+          loadMeals();
         });
       })();
     </script>
   </body>
 </html>
-
