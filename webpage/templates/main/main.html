@@ -258,6 +258,13 @@
           <a href="{% url 'gallery_page' %}" class="button link-button">활동 갤러리</a>
           <a href="{% url 'signup' %}" class="button link-button">회원 가입</a>
           <a href="{% url 'calendar' %}" class="button link-button">캘린더</a>
+          <a href="{% url 'reservation_programs' %}" class="button link-button">동아리 프로그램 예약</a>
+          {% if user.is_authenticated %}
+          <a href="{% url 'my_reservations' %}" class="button link-button">내 예약·QR 확인</a>
+          {% endif %}
+          {% if user.is_staff %}
+          <a href="{% url 'reservation_dashboard' %}" class="button link-button">예약 관리자</a>
+          {% endif %}
         </div>
       </div>
     </section>
@@ -302,7 +309,7 @@
           var dd = String(today.getDate()).padStart(2, '0');
           var ymd = yyyy + mm + dd;
 
-          var apiKey = ''; 
+          var apiKey = '94b648e2e1334d8796b0339d2f5ebcef'; 
           var apiUrl = `https://open.neis.go.kr/open/api/hub/mealServiceDietInfo?Type=json&pIndex=1&pSize=10&ATPT_OFCDC_SC_CODE=J10&SD_SCHUL_CODE=7530851&MLSV_YMD=${ymd}&KEY=${apiKey}`;
 
           fetch(apiUrl)

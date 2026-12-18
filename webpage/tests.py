@@ -1,3 +1,146 @@
-from django.test import TestCase
+from datetime import timedelta
 
-# Create your tests here.
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from .models import Program, ProgramTimeSlot, Reservation
+
+
+class ProgramReservationTests(TestCase):
+	def setUp(self):
+		user_model = get_user_model()
+		self.member = user_model.objects.create_user(username="member", password="password")
+		self.next_member = user_model.objects.create_user(username="next", password="password")
+		self.staff = user_model.objects.create_user(username="staff", password="password", is_staff=True)
+		self.program = Program.objects.create(title="파이썬 워크숍", max_reservations=1)
+		starts_at = timezone.now() + timedelta(days=2)
+		self.slot = ProgramTimeSlot.objects.create(
+			program=self.program,
+			starts_at=starts_at,
+			ends_at=starts_at + timedelta(hours=1),
+		)
+
+	def test_full_slot_uses_waitlist_and_promotes_after_cancellation(self):
+		self.client.force_login(self.member)
+		response = self.client.post(reverse("make_reservation", args=[self.slot.pk]), {
+			"attendee_name": "첫 신청자",
+			"student_id": "10001",
+		})
+		self.assertRedirects(response, reverse("my_reservations"))
+		first = Reservation.objects.get(user=self.member)
+		self.assertEqual(first.status, Reservation.Status.PENDING)
+
+		self.client.force_login(self.next_member)
+		self.client.post(reverse("make_reservation", args=[self.slot.pk]), {
+			"attendee_name": "대기 신청자",
+			"student_id": "10002",
+		})
+		waiting = Reservation.objects.get(user=self.next_member)
+		self.assertEqual(waiting.status, Reservation.Status.WAITLISTED)
+		response = self.client.get(reverse("my_reservations"))
+		self.assertContains(response, "대기 순번 1번")
+
+		self.client.force_login(self.member)
+		self.client.post(reverse("cancel_my_reservation", args=[first.pk]))
+		waiting.refresh_from_db()
+		self.assertEqual(waiting.status, Reservation.Status.PENDING)
+
+	def test_staff_approves_and_checks_in_with_qr(self):
+		reservation = Reservation.objects.create(
+			time_slot=self.slot,
+			user=self.member,
+			attendee_name="예약자",
+			student_id="10001",
+		)
+		self.client.force_login(self.staff)
+		response = self.client.post(
+			reverse("manage_reservation_status", args=[reservation.pk]), {"action": "approve"}
+		)
+		self.assertRedirects(response, reverse("reservation_dashboard"))
+		reservation.refresh_from_db()
+		self.assertEqual(reservation.status, Reservation.Status.CONFIRMED)
+
+		qr_response = self.client.get(reverse("reservation_qr", args=[reservation.pk]))
+		self.assertEqual(qr_response["Content-Type"], "image/png")
+		verify_response = self.client.post(reverse("reservation_verify", args=[reservation.qr_token]))
+		self.assertRedirects(verify_response, reverse("reservation_verify", args=[reservation.qr_token]))
+		reservation.refresh_from_db()
+		self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
+
+	def test_only_staff_can_open_management_dashboard(self):
+		self.client.force_login(self.member)
+		response = self.client.get(reverse("reservation_dashboard"))
+		self.assertEqual(response.status_code, 302)
+
+		Reservation.objects.create(
+			time_slot=self.slot,
+			user=self.member,
+			attendee_name="검색 대상",
+			student_id="10001",
+		)
+		self.client.force_login(self.staff)
+		response = self.client.get(reverse("reservation_dashboard"), {"q": "10001"})
+		self.assertEqual(response.status_code, 200)
+		self.assertContains(response, "검색 대상")
+		expected_datetime = timezone.localtime(self.slot.starts_at).strftime("%Y-%m-%dT%H:%M")
+		self.assertContains(response, f'value="{expected_datetime}"')
+
+	def test_program_list_is_public_and_qr_is_limited_to_its_owner(self):
+		response = self.client.get(reverse("reservation_programs"))
+		self.assertEqual(response.status_code, 200)
+		self.assertContains(response, self.program.title)
+
+		reservation = Reservation.objects.create(
+			time_slot=self.slot,
+			user=self.member,
+			attendee_name="예약자",
+			student_id="10001",
+			status=Reservation.Status.CONFIRMED,
+		)
+		self.client.force_login(self.next_member)
+		response = self.client.get(reverse("reservation_qr", args=[reservation.pk]))
+		self.assertEqual(response.status_code, 403)
+
+	def test_staff_can_manage_capacity_and_time_slots(self):
+		self.client.force_login(self.staff)
+		future = timezone.localtime(timezone.now() + timedelta(days=4))
+		starts_at = future.strftime("%Y-%m-%dT%H:%M")
+		ends_at = (future + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M")
+		response = self.client.post(reverse("reservation_dashboard"), {
+			"action": "save_program",
+			"program_id": self.program.pk,
+			"title": self.program.title,
+			"description": "워크숍 안내",
+			"max_reservations": "5",
+			"reservation_deadline": "",
+			"reservation_open": "on",
+		})
+		self.assertRedirects(response, reverse("reservation_dashboard"))
+		self.program.refresh_from_db()
+		self.assertEqual(self.program.max_reservations, 5)
+
+		self.client.post(reverse("reservation_dashboard"), {
+			"action": "add_slot",
+			"program_id": self.program.pk,
+			"starts_at": starts_at,
+			"ends_at": ends_at,
+			"max_reservations": "3",
+			"is_active": "on",
+		})
+		new_slot = ProgramTimeSlot.objects.get(program=self.program, max_reservations=3)
+		self.assertTrue(new_slot.is_active)
+
+		updated_start = (future + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M")
+		updated_end = (future + timedelta(days=1, hours=2)).strftime("%Y-%m-%dT%H:%M")
+		self.client.post(reverse("reservation_dashboard"), {
+			"action": "update_slot",
+			"slot_id": new_slot.pk,
+			"starts_at": updated_start,
+			"ends_at": updated_end,
+			"max_reservations": "4",
+		})
+		new_slot.refresh_from_db()
+		self.assertEqual(new_slot.max_reservations, 4)
+		self.assertFalse(new_slot.is_active)
