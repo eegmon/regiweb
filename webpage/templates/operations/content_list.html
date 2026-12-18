@@ -14,11 +14,11 @@
   </form>
   <div class="operations-table-wrap">
     <table class="operations-table">
-      <thead><tr>{% if kind == 'gallery' %}<th>이미지</th>{% endif %}<th>내용</th><th>상태·정보</th><th>작업</th></tr></thead>
+      <thead><tr>{% if kind == 'gallery' or kind == 'notices' %}<th>이미지</th>{% endif %}<th>내용</th><th>상태·정보</th><th>작업</th></tr></thead>
       <tbody>
       {% for item in items %}
         <tr>
-          {% if kind == 'gallery' %}<td>{% if item.image_url %}<img class="operations-thumbnail" src="{{ item.image_url }}" alt="갤러리 이미지">{% else %}이미지 없음{% endif %}</td>{% endif %}
+          {% if kind == 'gallery' or kind == 'notices' %}<td>{% if item.image_url %}<img class="operations-thumbnail" src="{{ item.image_url }}" alt="관리 이미지">{% else %}이미지 없음{% endif %}</td>{% endif %}
           <td><strong>{{ item.label }}</strong>{% if kind == 'notices' %}<p class="operations-preview">{{ item.object.content|truncatechars:110 }}</p>{% elif kind == 'events' %}<p class="operations-preview">{{ item.object.description|default:"설명 없음"|truncatechars:110 }}</p>{% elif kind == 'gallery' %}<p class="operations-preview">{{ item.object.content|default:"설명 없음"|truncatechars:110 }}</p>{% else %}<p class="operations-preview">{{ item.object.content|truncatechars:110 }}</p>{% endif %}</td>
           <td>{{ item.summary }}</td>
           <td><div class="operations-row-actions">
@@ -27,7 +27,7 @@
           </div></td>
         </tr>
       {% empty %}
-        <tr><td class="operations-empty" colspan="{% if kind == 'gallery' %}4{% else %}3{% endif %}">등록된 항목이 없습니다.</td></tr>
+        <tr><td class="operations-empty" colspan="{% if kind == 'gallery' or kind == 'notices' %}4{% else %}3{% endif %}">등록된 항목이 없습니다.</td></tr>
       {% endfor %}
       </tbody>
     </table>

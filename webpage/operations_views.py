@@ -3,11 +3,12 @@ from django.contrib.auth import get_user_model
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import Http404, HttpResponseForbidden
+from django.http import FileResponse, Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from pathlib import PurePosixPath
 
 from gallery.models import GalleryPost
 from guestbook.models import GuestbookEntry
@@ -55,6 +56,14 @@ CONTENT_TYPES = {
     },
 }
 
+IMAGE_CONTENT_TYPES = {
+    ".gif": "image/gif",
+    ".jpeg": "image/jpeg",
+    ".jpg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+}
+
 
 def _content_config(kind):
     try:
@@ -78,6 +87,20 @@ def _content_label(kind, obj):
     if kind == "gallery":
         return f"갤러리 게시물 #{obj.pk}"
     return obj.title
+
+
+def _image_url(kind, obj):
+    if kind == "gallery" and obj.image:
+        return reverse("gallery_post_image", args=[obj.pk])
+    if kind == "notices" and obj.image:
+        return reverse("popup_notice_image", args=[obj.pk])
+    return ""
+
+
+def _popup_notice_image_url(notice):
+    if notice.image:
+        return reverse("popup_notice_image", args=[notice.pk])
+    return notice.image_url
 
 
 @staff_member_required(login_url="login")
@@ -176,9 +199,7 @@ def operations_content_list(request, kind):
             "delete_url": reverse(
                 "operations_content_delete", kwargs={"kind": kind, "object_id": obj.pk}
             ),
-            "image_url": reverse(
-                "gallery_post_image", args=[obj.pk]
-            ) if kind == "gallery" and obj.image else "",
+            "image_url": _image_url(kind, obj),
         }
         for obj in page_obj.object_list
     ]
@@ -204,7 +225,17 @@ def operations_content_form(request, kind, object_id=None):
     if request.method == "POST":
         form = form_class(request.POST, request.FILES, instance=instance)
         if form.is_valid():
-            form.save()
+            previous_image_name = (
+                instance.image.name
+                if instance is not None and kind in ("gallery", "notices") and instance.image
+                else None
+            )
+            saved_object = form.save()
+            if (
+                previous_image_name
+                and previous_image_name != saved_object.image.name
+            ):
+                saved_object.image.storage.delete(previous_image_name)
             messages.success(request, f"{config['singular']}을(를) 저장했습니다.")
             return redirect("operations_content_list", kind=kind)
     else:
@@ -216,6 +247,7 @@ def operations_content_form(request, kind, object_id=None):
         "singular": config["singular"],
         "form": form,
         "object": instance,
+        "image_url": _image_url(kind, instance) if instance else "",
         "is_edit": instance is not None,
     })
 
@@ -225,7 +257,7 @@ def operations_content_delete(request, kind, object_id):
     config = _content_config(kind)
     obj = get_object_or_404(config["model"], pk=object_id)
     if request.method == "POST":
-        image = obj.image if kind == "gallery" else None
+        image = obj.image if kind in ("gallery", "notices") else None
         obj.delete()
         if image:
             image.delete(save=False)
@@ -236,7 +268,26 @@ def operations_content_delete(request, kind, object_id):
         "kind": kind,
         "title": config["title"],
         "object": obj,
-        "image_url": reverse(
-            "gallery_post_image", args=[obj.pk]
-        ) if kind == "gallery" and obj.image else "",
+        "image_url": _image_url(kind, obj),
     })
+
+
+def popup_notice_image(request, notice_id):
+    notice = get_object_or_404(PopupNotice, pk=notice_id)
+    if not notice.image:
+        raise Http404("공지 이미지를 찾을 수 없습니다.")
+
+    content_type = IMAGE_CONTENT_TYPES.get(
+        PurePosixPath(notice.image.name).suffix.lower()
+    )
+    if content_type is None:
+        raise Http404("지원하지 않는 이미지 형식입니다.")
+
+    try:
+        image_file = notice.image.open("rb")
+    except FileNotFoundError as error:
+        raise Http404("공지 이미지 파일을 찾을 수 없습니다.") from error
+
+    response = FileResponse(image_file, content_type=content_type)
+    response["X-Content-Type-Options"] = "nosniff"
+    return response

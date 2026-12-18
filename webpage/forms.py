@@ -52,7 +52,7 @@ class ProgramTimeSlotForm(forms.ModelForm):
 class PopupNoticeManagementForm(forms.ModelForm):
     class Meta:
         model = PopupNotice
-        fields = ("title", "image_url", "content", "is_active", "starts_at", "ends_at")
+        fields = ("title", "image_url", "image", "content", "is_active", "starts_at", "ends_at")
         widgets = {
             "content": forms.Textarea(attrs={"rows": 5}),
             "starts_at": forms.DateTimeInput(
@@ -61,6 +61,10 @@ class PopupNoticeManagementForm(forms.ModelForm):
             "ends_at": forms.DateTimeInput(
                 format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}
             ),
+        }
+        help_texts = {
+            "image_url": "파일을 업로드하지 않을 때 사용할 외부 이미지 주소입니다.",
+            "image": "팝업에 표시할 이미지 파일을 업로드합니다. 업로드 이미지가 외부 주소보다 우선합니다.",
         }
 
     def clean(self):
