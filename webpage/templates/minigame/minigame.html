@@ -30,6 +30,20 @@ body{
     font-size:20px;
     margin:15px;
 }
+#reset-button{
+    margin:0 0 18px;
+    padding:10px 18px;
+    border:0;
+    border-radius:8px;
+    background:#355cf5;
+    color:white;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+}
+#reset-button:hover{
+    background:#2448d8;
+}
 #board{
     display:grid;
     grid-template-columns:repeat(8,45px);
@@ -64,6 +78,8 @@ body{
 ⏱ <span id="timer">0</span>초
 </div>
 
+<button type="button" id="reset-button">새 게임</button>
+
 <div id="board"></div>
 
 <script>
@@ -78,6 +94,7 @@ let timer = 0;
 
 const boardEl = document.getElementById("board");
 const timerEl = document.getElementById("timer");
+const resetButton = document.getElementById("reset-button");
 
 setInterval(()=>{
     if(!gameOver){
@@ -132,6 +149,15 @@ function createGame(){
             boardEl.appendChild(btn);
         }
     }
+}
+
+function resetGame(){
+    firstClick = true;
+    gameOver = false;
+    revealed = 0;
+    timer = 0;
+    timerEl.textContent = timer;
+    createGame();
 }
 
 function calcNumbers(){
@@ -263,6 +289,8 @@ function openCell(x,y){
         alert(`🎉 승리!\n기록: ${timer}초`);
     }
 }
+
+resetButton.addEventListener("click", resetGame);
 
 createGame();
 </script>

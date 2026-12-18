@@ -350,6 +350,12 @@ def reservation_dashboard(request):
         "program_data": program_data,
         "reservations": reservations,
         "query": query,
+        "admin_stats": {
+            "programs": len(program_data),
+            "pending": Reservation.objects.filter(status=Reservation.Status.PENDING).count(),
+            "confirmed": Reservation.objects.filter(status=Reservation.Status.CONFIRMED).count(),
+            "waitlisted": Reservation.objects.filter(status=Reservation.Status.WAITLISTED).count(),
+        },
     })
 
 

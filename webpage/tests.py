@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Program, ProgramTimeSlot, Reservation
+from .models import PopupNotice, Program, ProgramTimeSlot, Reservation
 
 
 class ProgramReservationTests(TestCase):
@@ -165,3 +165,41 @@ class ProgramReservationTests(TestCase):
 		new_slot.refresh_from_db()
 		self.assertEqual(new_slot.max_reservations, 4)
 		self.assertFalse(new_slot.is_active)
+
+
+class PopupNoticeTests(TestCase):
+	def test_active_notice_is_rendered_on_homepage(self):
+		notice = PopupNotice.objects.create(
+			title="안내 공지",
+			content="홈페이지 팝업 내용",
+		)
+
+		response = self.client.get(reverse("main"))
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.context["popup_notice"], notice)
+		self.assertContains(response, 'id="popup-notice"')
+		self.assertContains(response, "홈페이지 팝업 내용")
+
+	def test_inactive_or_out_of_schedule_notice_is_not_rendered(self):
+		now = timezone.now()
+		PopupNotice.objects.create(
+			title="비활성 공지",
+			content="숨겨진 내용",
+			is_active=False,
+		)
+		PopupNotice.objects.create(
+			title="아직 시작 전",
+			content="예정된 내용",
+			starts_at=now + timedelta(days=1),
+		)
+		PopupNotice.objects.create(
+			title="종료된 공지",
+			content="지난 내용",
+			ends_at=now - timedelta(days=1),
+		)
+
+		response = self.client.get(reverse("main"))
+
+		self.assertIsNone(response.context["popup_notice"])
+		self.assertNotContains(response, 'id="popup-notice"')

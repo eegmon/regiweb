@@ -125,17 +125,24 @@
         var closeButton = document.getElementById('popup-notice-close');
         var hideTodayButton = document.getElementById('popup-notice-hide-today');
         var closeSecondaryButton = document.getElementById('popup-notice-close-secondary');
-        var storageKey = 'popup-notice-{{ popup_notice.id }}-{{ popup_notice.updated_at|date:"YmdHis" }}';
-        var todayKey = storageKey + '-today';
-        var todayStamp = new Date().toISOString().slice(0, 10);
-        var todayValue = todayStamp + ':dismissed';
+        var storageKey = 'popup-notice-{{ popup_notice.id }}-{{ popup_notice.updated_at|date:"YmdHis" }}-today';
+        var date = new Date();
+        var todayStamp = [
+          date.getFullYear(),
+          String(date.getMonth() + 1).padStart(2, '0'),
+          String(date.getDate()).padStart(2, '0')
+        ].join('-');
 
         if (!popup || !closeButton || !hideTodayButton || !closeSecondaryButton) {
           return;
         }
 
-        if (window.localStorage.getItem(storageKey) === 'dismissed' || window.localStorage.getItem(todayKey) === todayValue) {
-          return;
+        try {
+          if (window.localStorage.getItem(storageKey) === todayStamp) {
+            return;
+          }
+        } catch (error) {
+          console.warn('Popup notice dismissal could not be read from local storage.', error);
         }
 
         popup.classList.add('is-visible');
@@ -148,7 +155,11 @@
 
         function hideForToday() {
           closePopup();
-          window.localStorage.setItem(todayKey, todayValue);
+          try {
+            window.localStorage.setItem(storageKey, todayStamp);
+          } catch (error) {
+            console.warn('Popup notice dismissal could not be saved to local storage.', error);
+          }
         }
 
         closeButton.addEventListener('click', closePopup);

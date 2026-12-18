@@ -7,123 +7,150 @@
   <title>예약 관리 | 레지스터</title>
   <link rel="stylesheet" href="{% static 'css/reservations.css' %}">
 </head>
-<body>
-<main class="page-shell admin-shell">
-  <header class="page-header">
-    <div><p class="eyebrow">STAFF CONSOLE</p><h1>프로그램 예약 관리</h1><p>정원·시간대·접수 상태와 예약자 목록을 관리합니다.</p></div>
-    <div class="actions">
-      <a class="button secondary" href="{% url 'reservation_programs' %}">예약 페이지</a>
-      <a class="button secondary" href="{% url 'main' %}">메인</a>
-      <a class="button" href="/admin/webpage/program/">프로그램 등록</a>
-    </div>
-  </header>
-  {% if messages %}{% for message in messages %}<p class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}{% endif %}
+<body class="admin-body">
+  <aside class="admin-sidebar">
+    <a class="brand" href="{% url 'main' %}">
+      <span class="brand-mark">R</span>
+      <span><strong>레지스터</strong><small>관리자 콘솔</small></span>
+    </a>
+    <nav class="admin-nav" aria-label="관리 메뉴">
+      <a class="active" href="{% url 'reservation_dashboard' %}"><span>▦</span>예약 관리</a>
+      <a href="{% url 'reservation_programs' %}"><span>◫</span>예약 페이지</a>
+      <a href="/admin/webpage/program/"><span>＋</span>프로그램 등록</a>
+    </nav>
+    <a class="sidebar-home" href="{% url 'main' %}">메인 화면으로</a>
+  </aside>
 
-  <section class="panel">
-    <h2>예약자 검색</h2>
-    <form method="get" class="search-form">
-      <input type="search" name="q" value="{{ query }}" placeholder="이름, 학번 또는 전화번호">
-      <button class="button primary" type="submit">검색</button>
-      {% if query %}<a class="button secondary" href="{% url 'reservation_dashboard' %}">초기화</a>{% endif %}
-    </form>
-    {% if query %}
-    <div class="table-wrap"><table>
-      <thead><tr><th>예약자</th><th>학번</th><th>전화번호</th><th>프로그램 / 시간</th><th>상태</th><th>관리</th></tr></thead>
-      <tbody>
-      {% for reservation in reservations %}
-        <tr>
-          <td>{{ reservation.attendee_name }}</td><td>{{ reservation.student_id }}</td><td>{{ reservation.phone_number|default:"—" }}</td>
-          <td>{{ reservation.time_slot.program.title }}<br><small>{{ reservation.time_slot.starts_at|date:'Y.m.d H:i' }}</small></td>
-          <td><span class="badge status-{{ reservation.status }}">{{ reservation.get_status_display }}</span></td>
-          <td>
-            {% if reservation.status == 'pending' %}
-              <form method="post" action="{% url 'manage_reservation_status' reservation.id %}" class="inline-form">{% csrf_token %}
-                <button class="button tiny primary" name="action" value="approve">승인</button><button class="button tiny danger" name="action" value="cancel">취소</button>
-              </form>
-            {% elif reservation.status == 'confirmed' or reservation.status == 'checked_in' %}
-              <a href="{% url 'reservation_verify' reservation.qr_token %}">QR 확인</a>
-              <form method="post" action="{% url 'manage_reservation_status' reservation.id %}" class="inline-form">{% csrf_token %}<button class="button tiny danger" name="action" value="cancel">취소</button></form>
-            {% elif reservation.status == 'waitlisted' %}
-              <form method="post" action="{% url 'manage_reservation_status' reservation.id %}" class="inline-form">{% csrf_token %}<button class="button tiny danger" name="action" value="cancel">대기 취소</button></form>
-            {% else %}—{% endif %}
-          </td>
-        </tr>
-      {% empty %}<tr><td colspan="6">검색 결과가 없습니다.</td></tr>{% endfor %}
-      </tbody>
-    </table></div>
-    {% endif %}
-  </section>
+  <main class="admin-main">
+    <header class="admin-header">
+      <div>
+        <p class="eyebrow">STAFF CONSOLE</p>
+        <h1>예약 관리</h1>
+        <p>프로그램과 시간대, 참가 신청을 한 곳에서 관리하세요.</p>
+      </div>
+      <div class="admin-profile"><span class="profile-avatar">{{ user.username|first|upper }}</span><span><small>관리자</small><strong>{{ user.username }}</strong></span></div>
+    </header>
 
-  {% for item in program_data %}
-  <section class="panel admin-program">
-    <div class="program-heading"><div><h2>{{ item.program.title }}</h2><span class="badge {% if item.program.is_reservation_open %}open{% else %}closed{% endif %}">{% if item.program.is_reservation_open %}접수 중{% else %}마감{% endif %}</span></div></div>
-    <details>
-      <summary>프로그램 설정 · 정원 {{ item.program.max_reservations }}명 · 예약 접수 {% if item.program.reservation_open %}중{% else %}마감{% endif %}</summary>
-      <form method="post" class="manage-form">{% csrf_token %}
-        <input type="hidden" name="action" value="save_program"><input type="hidden" name="program_id" value="{{ item.program.id }}">
-        {% for field in item.program_form %}<label class="field">{{ field.label }}{{ field }}{% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}</label>{% endfor %}
-        <button class="button primary" type="submit">프로그램 설정 저장</button>
+    {% if messages %}<div class="message-stack">{% for message in messages %}<p class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+
+    <section class="stat-grid" aria-label="예약 현황">
+      <article class="stat-card"><span class="stat-icon blue">◫</span><div><small>등록 프로그램</small><strong>{{ admin_stats.programs }}</strong></div></article>
+      <article class="stat-card"><span class="stat-icon amber">○</span><div><small>승인 대기</small><strong>{{ admin_stats.pending }}</strong></div></article>
+      <article class="stat-card"><span class="stat-icon green">✓</span><div><small>확정 예약</small><strong>{{ admin_stats.confirmed }}</strong></div></article>
+      <article class="stat-card"><span class="stat-icon violet">≡</span><div><small>대기자</small><strong>{{ admin_stats.waitlisted }}</strong></div></article>
+    </section>
+
+    <section class="admin-panel search-panel">
+      <div class="panel-heading"><div><p class="eyebrow">RESERVATION SEARCH</p><h2>예약자 찾기</h2></div></div>
+      <form method="get" class="search-form">
+        <span class="search-icon">⌕</span>
+        <input type="search" name="q" value="{{ query }}" placeholder="이름, 학번 또는 전화번호로 검색">
+        <button class="button primary" type="submit">검색</button>
+        {% if query %}<a class="button secondary" href="{% url 'reservation_dashboard' %}">초기화</a>{% endif %}
       </form>
-    </details>
+      {% if query %}
+      <div class="table-wrap"><table>
+        <thead><tr><th>예약자</th><th>학번</th><th>전화번호</th><th>프로그램 / 시간</th><th>상태</th><th>관리</th></tr></thead>
+        <tbody>
+        {% for reservation in reservations %}
+          <tr>
+            <td><strong>{{ reservation.attendee_name }}</strong></td><td>{{ reservation.student_id }}</td><td>{{ reservation.phone_number|default:"—" }}</td>
+            <td>{{ reservation.time_slot.program.title }}<br><small>{{ reservation.time_slot.starts_at|date:'Y.m.d H:i' }}</small></td>
+            <td><span class="badge status-{{ reservation.status }}">{{ reservation.get_status_display }}</span></td>
+            <td>
+              {% if reservation.status == 'pending' %}
+                <form method="post" action="{% url 'manage_reservation_status' reservation.id %}" class="inline-form">{% csrf_token %}
+                  <button class="button tiny primary" name="action" value="approve">승인</button><button class="button tiny danger" name="action" value="cancel">취소</button>
+                </form>
+              {% elif reservation.status == 'confirmed' or reservation.status == 'checked_in' %}
+                <a class="table-link" href="{% url 'reservation_verify' reservation.qr_token %}">QR 확인</a>
+                <form method="post" action="{% url 'manage_reservation_status' reservation.id %}" class="inline-form">{% csrf_token %}<button class="button tiny danger" name="action" value="cancel">취소</button></form>
+              {% elif reservation.status == 'waitlisted' %}
+                <form method="post" action="{% url 'manage_reservation_status' reservation.id %}" class="inline-form">{% csrf_token %}<button class="button tiny danger" name="action" value="cancel">대기 취소</button></form>
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+        {% empty %}<tr><td colspan="6" class="empty-cell">검색 결과가 없습니다.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+      {% endif %}
+    </section>
 
-    <div class="slot-grid admin-slots">
-      {% for data in item.slots %}
-      <article class="slot-card">
-        <div class="slot-stats">
-          <strong>{{ data.slot.starts_at|date:'Y.m.d (D) H:i' }}–{{ data.slot.ends_at|date:'H:i' }}</strong>
-          <p>예약 {{ data.occupied }}/{{ data.slot.capacity }} · 잔여 {{ data.remaining }} · 대기 {{ data.waiting }}</p>
-          <span class="badge {% if data.slot.is_active %}open{% else %}closed{% endif %}">{% if data.slot.is_active %}사용 중{% else %}비활성{% endif %}</span>
-        </div>
-        <details>
-          <summary>시간대 수정 및 예약자 목록</summary>
-          <form method="post" class="manage-form compact">{% csrf_token %}
-            <input type="hidden" name="action" value="update_slot"><input type="hidden" name="slot_id" value="{{ data.slot.id }}">
-            <label class="field">시작 시각<input type="datetime-local" name="starts_at" value="{{ data.slot.starts_at|date:'Y-m-d\TH:i' }}" required></label>
-            <label class="field">종료 시각<input type="datetime-local" name="ends_at" value="{{ data.slot.ends_at|date:'Y-m-d\TH:i' }}" required></label>
-            <label class="field">정원(비우면 프로그램 정원)<input type="number" min="1" name="max_reservations" value="{{ data.slot.max_reservations|default_if_none:'' }}"></label>
-            <label class="check-field"><input type="checkbox" name="is_active" {% if data.slot.is_active %}checked{% endif %}> 예약 가능</label>
-            <button class="button primary" type="submit">시간대 저장</button>
-          </form>
-          <div class="table-wrap"><table>
-            <thead><tr><th>예약자</th><th>학번</th><th>전화번호</th><th>상태</th><th>신청 시각</th><th>작업</th></tr></thead>
-            <tbody>
-            {% for reservation in data.reservations %}
-              <tr>
-                <td>{{ reservation.attendee_name }}</td><td>{{ reservation.student_id }}</td><td>{{ reservation.phone_number|default:"—" }}</td>
-                <td><span class="badge status-{{ reservation.status }}">{{ reservation.get_status_display }}</span></td>
-                <td>{{ reservation.created_at|date:'m/d H:i' }}</td>
-                <td>
-                  {% if reservation.status == 'pending' %}
-                    <form method="post" action="{% url 'manage_reservation_status' reservation.id %}" class="inline-form">{% csrf_token %}<button class="button tiny primary" name="action" value="approve">승인</button><button class="button tiny danger" name="action" value="cancel">취소</button></form>
-                  {% elif reservation.status == 'confirmed' or reservation.status == 'checked_in' %}
-                    <a href="{% url 'reservation_verify' reservation.qr_token %}">QR 검증</a>
-                    <form method="post" action="{% url 'manage_reservation_status' reservation.id %}" class="inline-form">{% csrf_token %}<button class="button tiny danger" name="action" value="cancel">취소</button></form>
-                  {% elif reservation.status == 'waitlisted' %}
-                    <form method="post" action="{% url 'manage_reservation_status' reservation.id %}" class="inline-form">{% csrf_token %}<button class="button tiny danger" name="action" value="cancel">대기 취소</button></form>
-                  {% else %}—{% endif %}
-                </td>
-              </tr>
-            {% empty %}<tr><td colspan="6">예약자가 없습니다.</td></tr>{% endfor %}
-            </tbody>
-          </table></div>
-        </details>
-      </article>
-      {% endfor %}
-
-      <article class="slot-card add-slot">
-        <h3>시간대 추가</h3>
-        <form method="post" class="manage-form compact">{% csrf_token %}
-          <input type="hidden" name="action" value="add_slot"><input type="hidden" name="program_id" value="{{ item.program.id }}">
-          <label class="field">시작 시각<input type="datetime-local" name="starts_at" required></label>
-          <label class="field">종료 시각<input type="datetime-local" name="ends_at" required></label>
-          <label class="field">정원(비우면 프로그램 정원)<input type="number" name="max_reservations" min="1"></label>
-          <label class="check-field"><input type="checkbox" name="is_active" checked> 예약 가능</label>
-          <button class="button primary" type="submit">시간대 추가</button>
+    <div class="section-title"><div><p class="eyebrow">PROGRAMS &amp; SLOTS</p><h2>프로그램 운영</h2></div></div>
+    {% for item in program_data %}
+    <section class="admin-panel admin-program">
+      <header class="program-header">
+        <div><span class="program-index">{{ forloop.counter|stringformat:"02d" }}</span><div><h2>{{ item.program.title }}</h2><p>{{ item.program.description|default:"프로그램 설명이 등록되지 않았습니다."|truncatechars:90 }}</p></div></div>
+        <span class="badge {% if item.program.is_reservation_open %}open{% else %}closed{% endif %}">{% if item.program.is_reservation_open %}접수 중{% else %}마감{% endif %}</span>
+      </header>
+      <details class="settings-disclosure">
+        <summary><span>프로그램 설정</span><small>정원 {{ item.program.max_reservations }}명 · 예약 접수 {% if item.program.reservation_open %}중{% else %}마감{% endif %}</small></summary>
+        <form method="post" class="manage-form">{% csrf_token %}
+          <input type="hidden" name="action" value="save_program"><input type="hidden" name="program_id" value="{{ item.program.id }}">
+          {% for field in item.program_form %}<label class="field">{{ field.label }}{{ field }}{% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}</label>{% endfor %}
+          <button class="button primary settings-save" type="submit">설정 저장</button>
         </form>
-      </article>
-    </div>
-  </section>
-  {% empty %}<section class="panel empty">프로그램이 없습니다. Django 관리자에서 먼저 프로그램을 등록하세요.</section>{% endfor %}
-</main>
+      </details>
+
+      <div class="slot-grid admin-slots">
+        {% for data in item.slots %}
+        <article class="slot-card">
+          <div class="slot-head">
+            <div><span class="slot-date">{{ data.slot.starts_at|date:'m월 d일 (D)' }}</span><strong>{{ data.slot.starts_at|date:'H:i' }}–{{ data.slot.ends_at|date:'H:i' }}</strong></div>
+            <span class="badge {% if data.slot.is_active %}open{% else %}closed{% endif %}">{% if data.slot.is_active %}사용 중{% else %}비활성{% endif %}</span>
+          </div>
+          <div class="capacity-bar"><span style="width: {% widthratio data.occupied data.slot.capacity 100 %}%"></span></div>
+          <p class="slot-meta">예약 <strong>{{ data.occupied }}/{{ data.slot.capacity }}</strong><span>잔여 {{ data.remaining }}석</span><span>대기 {{ data.waiting }}명</span></p>
+          <details class="slot-disclosure">
+            <summary>시간대 관리 및 예약자 목록</summary>
+            <form method="post" class="manage-form compact">{% csrf_token %}
+              <input type="hidden" name="action" value="update_slot"><input type="hidden" name="slot_id" value="{{ data.slot.id }}">
+              <label class="field">시작 시각<input type="datetime-local" name="starts_at" value="{{ data.slot.starts_at|date:'Y-m-d\TH:i' }}" required></label>
+              <label class="field">종료 시각<input type="datetime-local" name="ends_at" value="{{ data.slot.ends_at|date:'Y-m-d\TH:i' }}" required></label>
+              <label class="field">정원(비우면 프로그램 정원)<input type="number" min="1" name="max_reservations" value="{{ data.slot.max_reservations|default_if_none:'' }}"></label>
+              <label class="check-field"><input type="checkbox" name="is_active" {% if data.slot.is_active %}checked{% endif %}> 예약 가능</label>
+              <button class="button primary" type="submit">시간대 저장</button>
+            </form>
+            <div class="table-wrap"><table>
+              <thead><tr><th>예약자</th><th>학번</th><th>전화번호</th><th>상태</th><th>신청 시각</th><th>작업</th></tr></thead>
+              <tbody>
+              {% for reservation in data.reservations %}
+                <tr>
+                  <td><strong>{{ reservation.attendee_name }}</strong></td><td>{{ reservation.student_id }}</td><td>{{ reservation.phone_number|default:"—" }}</td>
+                  <td><span class="badge status-{{ reservation.status }}">{{ reservation.get_status_display }}</span></td>
+                  <td>{{ reservation.created_at|date:'m/d H:i' }}</td>
+                  <td>
+                    {% if reservation.status == 'pending' %}
+                      <form method="post" action="{% url 'manage_reservation_status' reservation.id %}" class="inline-form">{% csrf_token %}<button class="button tiny primary" name="action" value="approve">승인</button><button class="button tiny danger" name="action" value="cancel">취소</button></form>
+                    {% elif reservation.status == 'confirmed' or reservation.status == 'checked_in' %}
+                      <a class="table-link" href="{% url 'reservation_verify' reservation.qr_token %}">QR 검증</a>
+                      <form method="post" action="{% url 'manage_reservation_status' reservation.id %}" class="inline-form">{% csrf_token %}<button class="button tiny danger" name="action" value="cancel">취소</button></form>
+                    {% elif reservation.status == 'waitlisted' %}
+                      <form method="post" action="{% url 'manage_reservation_status' reservation.id %}" class="inline-form">{% csrf_token %}<button class="button tiny danger" name="action" value="cancel">대기 취소</button></form>
+                    {% else %}<span class="muted">—</span>{% endif %}
+                  </td>
+                </tr>
+              {% empty %}<tr><td colspan="6" class="empty-cell">예약자가 없습니다.</td></tr>{% endfor %}
+              </tbody>
+            </table></div>
+          </details>
+        </article>
+        {% endfor %}
+
+        <article class="slot-card add-slot">
+          <div><span class="add-icon">＋</span><h3>새 시간대 추가</h3></div>
+          <form method="post" class="manage-form compact">{% csrf_token %}
+            <input type="hidden" name="action" value="add_slot"><input type="hidden" name="program_id" value="{{ item.program.id }}">
+            <label class="field">시작 시각<input type="datetime-local" name="starts_at" required></label>
+            <label class="field">종료 시각<input type="datetime-local" name="ends_at" required></label>
+            <label class="field">정원(비우면 프로그램 정원)<input type="number" name="max_reservations" min="1"></label>
+            <label class="check-field"><input type="checkbox" name="is_active" checked> 예약 가능</label>
+            <button class="button primary" type="submit">시간대 추가</button>
+          </form>
+        </article>
+      </div>
+    </section>
+    {% empty %}<section class="admin-panel empty">프로그램이 없습니다. Django 관리자에서 먼저 프로그램을 등록하세요.</section>{% endfor %}
+  </main>
 </body>
 </html>
