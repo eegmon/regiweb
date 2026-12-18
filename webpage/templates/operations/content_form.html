@@ -1,0 +1,26 @@
+{% extends "operations/base.html" %}
+{% block title %}{{ singular }} {% if is_edit %}수정{% else %}등록{% endif %}{% endblock %}
+{% block content %}
+<header class="operations-page-heading">
+  <a class="back-link" href="{% url 'operations_content_list' kind %}">← {{ title }} 목록</a>
+  <p class="eyebrow">CONTENT</p>
+  <h1>{{ singular }} {% if is_edit %}수정{% else %}등록{% endif %}</h1>
+</header>
+<section class="operations-panel operations-form-panel">
+  <form method="post" enctype="multipart/form-data" class="form-card">
+    {% csrf_token %}
+    {% for field in form %}
+      <label class="field">{{ field.label }}{{ field }}
+        {% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}
+      </label>
+    {% endfor %}
+    {% for error in form.non_field_errors %}<p class="notice error">{{ error }}</p>{% endfor %}
+    {% if kind == 'gallery' and object.image %}<p class="muted">현재 이미지: <a href="{{ object.image.url }}">{{ object.image.name }}</a></p>{% endif %}
+    <div class="operations-form-actions">
+      <a class="button secondary" href="{% url 'operations_content_list' kind %}">취소</a>
+      <button class="button primary" type="submit">저장</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

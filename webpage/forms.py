@@ -1,6 +1,8 @@
 from django import forms
 
-from .models import Program, ProgramTimeSlot
+from gallery.models import GalleryPost
+from guestbook.models import GuestbookEntry
+from .models import Event, PopupNotice, Program, ProgramTimeSlot
 
 
 class ReservationForm(forms.Form):
@@ -45,3 +47,67 @@ class ProgramTimeSlotForm(forms.ModelForm):
         if starts_at and ends_at and ends_at <= starts_at:
             self.add_error("ends_at", "종료 시각은 시작 시각 이후여야 합니다.")
         return cleaned_data
+
+
+class PopupNoticeManagementForm(forms.ModelForm):
+    class Meta:
+        model = PopupNotice
+        fields = ("title", "image_url", "content", "is_active", "starts_at", "ends_at")
+        widgets = {
+            "content": forms.Textarea(attrs={"rows": 5}),
+            "starts_at": forms.DateTimeInput(
+                format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}
+            ),
+            "ends_at": forms.DateTimeInput(
+                format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}
+            ),
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        starts_at = cleaned_data.get("starts_at")
+        ends_at = cleaned_data.get("ends_at")
+        if starts_at and ends_at and ends_at < starts_at:
+            self.add_error("ends_at", "종료 시각은 시작 시각 이후여야 합니다.")
+        return cleaned_data
+
+
+class EventManagementForm(forms.ModelForm):
+    class Meta:
+        model = Event
+        fields = ("title", "description", "start", "end", "color")
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 3}),
+            "start": forms.DateTimeInput(
+                format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}
+            ),
+            "end": forms.DateTimeInput(
+                format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}
+            ),
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        starts_at = cleaned_data.get("start")
+        ends_at = cleaned_data.get("end")
+        if starts_at and ends_at and ends_at < starts_at:
+            self.add_error("end", "종료 시각은 시작 시각 이후여야 합니다.")
+        return cleaned_data
+
+
+class GalleryPostManagementForm(forms.ModelForm):
+    class Meta:
+        model = GalleryPost
+        fields = ("image", "content", "tags")
+        widgets = {
+            "content": forms.Textarea(attrs={"rows": 4}),
+        }
+
+
+class GuestbookEntryManagementForm(forms.ModelForm):
+    class Meta:
+        model = GuestbookEntry
+        fields = ("nickname", "title", "content")
+        widgets = {
+            "content": forms.Textarea(attrs={"rows": 5}),
+        }

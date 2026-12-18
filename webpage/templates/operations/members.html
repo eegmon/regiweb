@@ -1,0 +1,47 @@
+{% extends "operations/base.html" %}
+{% block title %}회원 관리{% endblock %}
+{% block content %}
+<header class="operations-page-heading">
+  <p class="eyebrow">ACCESS CONTROL</p><h1>회원 관리</h1>
+  <p>운영진 권한은 신뢰할 수 있는 계정에만 부여하세요. 최고 관리자 계정은 이 화면에서 변경할 수 없습니다.</p>
+</header>
+<section class="operations-panel">
+  <form method="get" class="operations-search">
+    <input type="search" name="q" value="{{ query }}" placeholder="아이디, 이름 또는 이메일 검색" aria-label="회원 검색">
+    <button class="button primary" type="submit">검색</button>
+    {% if query %}<a class="button secondary" href="{% url 'operations_members' %}">초기화</a>{% endif %}
+  </form>
+  <div class="operations-table-wrap">
+    <table class="operations-table">
+      <thead><tr><th>회원</th><th>가입일</th><th>최근 로그인</th><th>상태</th><th>권한 관리</th></tr></thead>
+      <tbody>
+      {% for member in page_obj %}
+        <tr>
+          <td><strong>{{ member.username }}</strong><small class="operations-subline">{{ member.email|default:"이메일 없음" }}</small></td>
+          <td>{{ member.date_joined|date:"Y.m.d" }}</td>
+          <td>{{ member.last_login|date:"Y.m.d H:i"|default:"로그인 기록 없음" }}</td>
+          <td><span class="badge {% if member.is_active %}open{% else %}closed{% endif %}">{% if member.is_active %}활성{% else %}비활성{% endif %}</span><span class="badge {% if member.is_staff %}open{% else %}closed{% endif %}">{% if member.is_staff %}운영진{% else %}회원{% endif %}</span></td>
+          <td>
+            {% if member.is_superuser %}
+              <span class="muted">최고 관리자</span>
+            {% elif member.pk == request.user.pk %}
+              <span class="muted">내 계정</span>
+            {% elif can_manage_members %}
+              <div class="operations-row-actions">
+                <form method="post" action="{% url 'operations_member_action' member.pk %}">{% csrf_token %}<button class="button tiny secondary" name="action" value="toggle_staff">{% if member.is_staff %}운영진 해제{% else %}운영진 지정{% endif %}</button></form>
+                <form method="post" action="{% url 'operations_member_action' member.pk %}">{% csrf_token %}<button class="button tiny {% if member.is_active %}danger{% else %}primary{% endif %}" name="action" value="toggle_active">{% if member.is_active %}비활성화{% else %}활성화{% endif %}</button></form>
+              </div>
+            {% else %}
+              <span class="muted">권한 변경은 최고 관리자만 가능</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td class="operations-empty" colspan="5">회원이 없습니다.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "operations/pagination.html" %}
+</section>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "operations/base.html" %}
+{% block title %}운영 대시보드{% endblock %}
+{% block content %}
+<header class="operations-page-heading">
+  <div><p class="eyebrow">OVERVIEW</p><h1>운영 대시보드</h1><p>레지스터 사이트의 주요 현황과 관리 메뉴를 확인하세요.</p></div>
+</header>
+
+<section class="operations-stats" aria-label="운영 현황">
+  <a class="operations-stat operations-stat--highlight" href="{% url 'reservation_dashboard' %}">
+    <span>승인 대기 예약</span><strong>{{ pending_reservations }}</strong><small>확인하고 처리하기 →</small>
+  </a>
+  <a class="operations-stat" href="{% url 'reservation_dashboard' %}">
+    <span>예약 접수 중 프로그램</span><strong>{{ active_programs }}</strong><small>프로그램 관리 →</small>
+  </a>
+  <a class="operations-stat" href="{% url 'operations_members' %}">
+    <span>활성 회원</span><strong>{{ member_count }}</strong><small>회원 목록 →</small>
+  </a>
+  <a class="operations-stat" href="{% url 'operations_content_list' 'notices' %}">
+    <span>활성 팝업 공지</span><strong>{{ active_notices }}</strong><small>공지 관리 →</small>
+  </a>
+</section>
+
+<section class="operations-section">
+  <div class="operations-section-heading"><div><p class="eyebrow">QUICK ACCESS</p><h2>콘텐츠 관리</h2></div></div>
+  <div class="operations-quick-grid">
+    <a class="operations-quick-card" href="{% url 'operations_content_list' 'events' %}"><span>📅</span><strong>캘린더 일정</strong><small>{{ event_count }}개 일정 관리</small></a>
+    <a class="operations-quick-card" href="{% url 'operations_content_list' 'gallery' %}"><span>🖼️</span><strong>갤러리</strong><small>{{ gallery_count }}개 게시물 관리</small></a>
+    <a class="operations-quick-card" href="{% url 'operations_content_list' 'guestbook' %}"><span>💬</span><strong>방명록</strong><small>{{ guestbook_count }}개 글 검토</small></a>
+  </div>
+</section>
+{% endblock %}

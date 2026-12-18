@@ -1,7 +1,15 @@
 from django.urls import path
 from . import views
+from . import operations_views
 
 urlpatterns = [
+    path('manage/', operations_views.operations_dashboard, name='operations_dashboard'),
+    path('manage/members/', operations_views.operations_members, name='operations_members'),
+    path('manage/members/<int:user_id>/action/', operations_views.operations_member_action, name='operations_member_action'),
+    path('manage/<str:kind>/', operations_views.operations_content_list, name='operations_content_list'),
+    path('manage/<str:kind>/new/', operations_views.operations_content_form, name='operations_content_create'),
+    path('manage/<str:kind>/<int:object_id>/edit/', operations_views.operations_content_form, name='operations_content_edit'),
+    path('manage/<str:kind>/<int:object_id>/delete/', operations_views.operations_content_delete, name='operations_content_delete'),
     path('reservations/', views.reservation_programs, name='reservation_programs'),
     path('reservations/mine/', views.my_reservations, name='my_reservations'),
     path('reservations/book/<int:slot_id>/', views.make_reservation, name='make_reservation'),

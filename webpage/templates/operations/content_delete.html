@@ -1,0 +1,18 @@
+{% extends "operations/base.html" %}
+{% block title %}{{ title }} 삭제{% endblock %}
+{% block content %}
+<header class="operations-page-heading">
+  <a class="back-link" href="{% url 'operations_content_list' kind %}">← {{ title }} 목록</a>
+  <p class="eyebrow">CONTENT</p><h1>삭제 확인</h1>
+</header>
+<section class="operations-panel operations-confirm-panel">
+  <p>다음 항목을 삭제할까요? 삭제 후에는 복구할 수 없습니다.</p>
+  <h2>{% if kind == 'gallery' %}갤러리 게시물 #{{ object.pk }}{% else %}{{ object.title }}{% endif %}</h2>
+  {% if kind == 'gallery' and object.image %}<img class="operations-delete-image" src="{{ object.image.url }}" alt="삭제할 갤러리 이미지">{% endif %}
+  <form method="post" class="operations-form-actions">
+    {% csrf_token %}
+    <a class="button secondary" href="{% url 'operations_content_list' kind %}">취소</a>
+    <button class="button danger" type="submit">삭제</button>
+  </form>
+</section>
+{% endblock %}
