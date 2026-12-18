@@ -1,10 +1,12 @@
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
 from .models import GalleryPost
 
 
+@ensure_csrf_cookie
 def gallery_page(request):
 	return render(request, 'gallery/gallery.html')
 
