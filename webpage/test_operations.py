@@ -1,10 +1,13 @@
 from datetime import timedelta
+from io import BytesIO
+from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
 from gallery.models import GalleryPost
 from guestbook.models import GuestbookEntry
@@ -75,6 +78,47 @@ class OperationsDashboardTests(TestCase):
         )
         self.assertRedirects(response, reverse("operations_content_list", args=["notices"]))
         self.assertFalse(PopupNotice.objects.filter(pk=notice.pk).exists())
+
+    def test_notice_image_upload_is_saved_and_served_when_debug_is_off(self):
+        image_buffer = BytesIO()
+        Image.new("RGB", (2, 2), color="blue").save(image_buffer, format="PNG")
+        image_file = SimpleUploadedFile(
+            "notice.png", image_buffer.getvalue(), content_type="image/png"
+        )
+        self.client.force_login(self.staff)
+        with TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
+            response = self.client.post(
+                reverse("operations_content_create", args=["notices"]),
+                {
+                    "title": "이미지 공지",
+                    "image_url": "",
+                    "image": image_file,
+                    "content": "업로드된 공지 이미지",
+                    "is_active": "on",
+                    "starts_at": "",
+                    "ends_at": "",
+                },
+            )
+            self.assertRedirects(
+                response, reverse("operations_content_list", args=["notices"])
+            )
+            notice = PopupNotice.objects.get(title="이미지 공지")
+            self.assertTrue(notice.image.storage.exists(notice.image.name))
+
+            with override_settings(DEBUG=False):
+                image_response = self.client.get(
+                    reverse("popup_notice_image", args=[notice.pk])
+                )
+                page_response = self.client.get(reverse("main"))
+
+            self.assertEqual(image_response.status_code, 200)
+            self.assertEqual(image_response["Content-Type"], "image/png")
+            self.assertTrue(b"".join(image_response.streaming_content))
+            self.assertEqual(page_response.status_code, 200)
+            self.assertContains(
+                page_response,
+                reverse("popup_notice_image", args=[notice.pk]),
+            )
 
     def test_event_form_rejects_end_before_start(self):
         self.client.force_login(self.staff)

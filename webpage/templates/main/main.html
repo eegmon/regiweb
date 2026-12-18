@@ -108,7 +108,13 @@
         aria-modal="true"
         aria-labelledby="popup-notice-title"
       >
-        {% if popup_notice.image_url %}
+        {% if popup_notice.image %}
+        <img
+          class="popup-card__image"
+          src="{% url 'popup_notice_image' popup_notice.id %}"
+          alt="{{ popup_notice.title }}"
+        />
+        {% elif popup_notice.image_url %}
         <img
           class="popup-card__image"
           src="{{ popup_notice.image_url }}"

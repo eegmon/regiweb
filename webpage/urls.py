@@ -4,6 +4,7 @@ from . import operations_views
 
 urlpatterns = [
     path('manage/', operations_views.operations_dashboard, name='operations_dashboard'),
+    path('notices/<int:notice_id>/image/', operations_views.popup_notice_image, name='popup_notice_image'),
     path('manage/members/', operations_views.operations_members, name='operations_members'),
     path('manage/members/<int:user_id>/action/', operations_views.operations_member_action, name='operations_member_action'),
     path('manage/<str:kind>/', operations_views.operations_content_list, name='operations_content_list'),

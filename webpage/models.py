@@ -8,6 +8,7 @@ import uuid
 class PopupNotice(models.Model):
 	title = models.CharField(max_length=200)
 	image_url = models.URLField(blank=True)
+	image = models.ImageField(upload_to="popup_notices/", blank=True)
 	content = models.TextField()
 	is_active = models.BooleanField(default=True)
 	starts_at = models.DateTimeField(null=True, blank=True)
