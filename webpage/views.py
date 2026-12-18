@@ -274,7 +274,14 @@ def reservation_qr(request, reservation_id):
 def reservation_dashboard(request):
     if request.method == "POST":
         action = request.POST.get("action")
-        if action == "save_program":
+        if action == "add_program":
+            form = ProgramManagementForm(request.POST)
+            if form.is_valid():
+                form.save()
+                messages.success(request, "프로그램을 추가했습니다.")
+            else:
+                messages.error(request, "프로그램 정보를 확인해 주세요.")
+        elif action == "save_program":
             program = get_object_or_404(Program, pk=request.POST.get("program_id"))
             form = ProgramManagementForm(request.POST, instance=program)
             if form.is_valid():
@@ -348,6 +355,7 @@ def reservation_dashboard(request):
         })
     return render(request, "reservations/manage.html", {
         "program_data": program_data,
+        "new_program_form": ProgramManagementForm(),
         "reservations": reservations,
         "query": query,
         "admin_stats": {

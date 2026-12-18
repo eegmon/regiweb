@@ -14,6 +14,7 @@
       <span><strong>레지스터</strong><small>관리자 콘솔</small></span>
     </a>
     <nav class="admin-nav" aria-label="관리 메뉴">
+      <a href="{% url 'operations_dashboard' %}"><span>⌂</span>운영 대시보드</a>
       <a class="active" href="{% url 'reservation_dashboard' %}"><span>▦</span>예약 관리</a>
       <a href="{% url 'reservation_programs' %}"><span>◫</span>예약 페이지</a>
       <a href="/admin/webpage/program/"><span>＋</span>프로그램 등록</a>
@@ -77,6 +78,16 @@
     </section>
 
     <div class="section-title"><div><p class="eyebrow">PROGRAMS &amp; SLOTS</p><h2>프로그램 운영</h2></div></div>
+    <section class="admin-panel admin-program">
+      <header class="program-header">
+        <div><span class="program-index">＋</span><div><h2>새 프로그램 추가</h2><p>프로그램을 등록한 뒤 예약 시간대를 추가하세요.</p></div></div>
+      </header>
+      <form method="post" class="manage-form">{% csrf_token %}
+        <input type="hidden" name="action" value="add_program">
+        {% for field in new_program_form %}<label class="field">{{ field.label }}{{ field }}{% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}</label>{% endfor %}
+        <button class="button primary settings-save" type="submit">프로그램 등록</button>
+      </form>
+    </section>
     {% for item in program_data %}
     <section class="admin-panel admin-program">
       <header class="program-header">

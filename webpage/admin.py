@@ -17,6 +17,20 @@ class ProgramAdmin(admin.ModelAdmin):
 	inlines = [ProgramTimeSlotInline]
 
 
+@admin.register(ProgramTimeSlot)
+class ProgramTimeSlotAdmin(admin.ModelAdmin):
+	list_display = ('program', 'starts_at', 'ends_at', 'max_reservations', 'is_active')
+	list_filter = ('is_active', 'program')
+	search_fields = ('program__title',)
+
+
+@admin.register(Event)
+class EventAdmin(admin.ModelAdmin):
+	list_display = ('title', 'start', 'end', 'color')
+	list_filter = ('start',)
+	search_fields = ('title', 'description')
+
+
 @admin.register(Reservation)
 class ReservationAdmin(admin.ModelAdmin):
 	list_display = ('attendee_name', 'student_id', 'phone_number', 'program_title', 'time_slot', 'status', 'created_at')

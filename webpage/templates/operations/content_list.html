@@ -1,0 +1,37 @@
+{% extends "operations/base.html" %}
+{% block title %}{{ title }} 관리{% endblock %}
+{% block content %}
+<header class="operations-page-heading operations-page-heading--row">
+  <div><p class="eyebrow">CONTENT</p><h1>{{ title }}</h1><p>게시 콘텐츠를 확인하고 관리합니다.</p></div>
+  <a class="button primary" href="{% url 'operations_content_create' kind %}">새 {{ singular }} 등록</a>
+</header>
+
+<section class="operations-panel">
+  <form method="get" class="operations-search">
+    <input type="search" name="q" value="{{ query }}" placeholder="{{ title }} 검색" aria-label="{{ title }} 검색">
+    <button class="button primary" type="submit">검색</button>
+    {% if query %}<a class="button secondary" href="{% url 'operations_content_list' kind %}">초기화</a>{% endif %}
+  </form>
+  <div class="operations-table-wrap">
+    <table class="operations-table">
+      <thead><tr>{% if kind == 'gallery' %}<th>이미지</th>{% endif %}<th>내용</th><th>상태·정보</th><th>작업</th></tr></thead>
+      <tbody>
+      {% for item in items %}
+        <tr>
+          {% if kind == 'gallery' %}<td>{% if item.image_url %}<img class="operations-thumbnail" src="{{ item.image_url }}" alt="갤러리 이미지">{% else %}이미지 없음{% endif %}</td>{% endif %}
+          <td><strong>{{ item.label }}</strong>{% if kind == 'notices' %}<p class="operations-preview">{{ item.object.content|truncatechars:110 }}</p>{% elif kind == 'events' %}<p class="operations-preview">{{ item.object.description|default:"설명 없음"|truncatechars:110 }}</p>{% elif kind == 'gallery' %}<p class="operations-preview">{{ item.object.content|default:"설명 없음"|truncatechars:110 }}</p>{% else %}<p class="operations-preview">{{ item.object.content|truncatechars:110 }}</p>{% endif %}</td>
+          <td>{{ item.summary }}</td>
+          <td><div class="operations-row-actions">
+            <a class="button tiny secondary" href="{{ item.edit_url }}">수정</a>
+            <a class="button tiny danger" href="{{ item.delete_url }}">삭제</a>
+          </div></td>
+        </tr>
+      {% empty %}
+        <tr><td class="operations-empty" colspan="{% if kind == 'gallery' %}4{% else %}3{% endif %}">등록된 항목이 없습니다.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "operations/pagination.html" %}
+</section>
+{% endblock %}

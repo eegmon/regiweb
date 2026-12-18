@@ -1,0 +1,49 @@
+{% load static %}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}운영자 대시보드{% endblock %} | 레지스터</title>
+  <link rel="stylesheet" href="{% static 'css/operations.css' %}">
+</head>
+<body>
+<main class="page-shell operations-shell">
+  <header class="operations-header">
+    <a class="operations-brand" href="{% url 'operations_dashboard' %}">
+      <span class="operations-brand-mark">R</span>
+      <span>REGISTER <small>OPERATIONS</small></span>
+    </a>
+    <div class="operations-header-actions">
+      <a class="button secondary" href="{% url 'main' %}">사이트 보기</a>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button class="button secondary" type="submit">로그아웃</button>
+      </form>
+    </div>
+  </header>
+
+  <div class="operations-layout">
+    <nav class="operations-nav" aria-label="운영자 메뉴">
+      <p class="operations-nav-label">WORKSPACE</p>
+      <a href="{% url 'operations_dashboard' %}" class="{% if request.resolver_match.url_name == 'operations_dashboard' %}is-active{% endif %}">대시보드</a>
+      <a href="{% url 'reservation_dashboard' %}" class="{% if request.resolver_match.url_name == 'reservation_dashboard' %}is-active{% endif %}">예약 · 프로그램</a>
+      <a href="{% url 'operations_members' %}" class="{% if request.resolver_match.url_name == 'operations_members' %}is-active{% endif %}">회원 관리</a>
+      <a href="{% url 'operations_content_list' 'notices' %}" class="{% if request.resolver_match.kwargs.kind == 'notices' %}is-active{% endif %}">팝업 공지</a>
+      <a href="{% url 'operations_content_list' 'events' %}" class="{% if request.resolver_match.kwargs.kind == 'events' %}is-active{% endif %}">캘린더 일정</a>
+      <a href="{% url 'operations_content_list' 'gallery' %}" class="{% if request.resolver_match.kwargs.kind == 'gallery' %}is-active{% endif %}">갤러리</a>
+      <a href="{% url 'operations_content_list' 'guestbook' %}" class="{% if request.resolver_match.kwargs.kind == 'guestbook' %}is-active{% endif %}">방명록</a>
+      <p class="operations-nav-label operations-nav-label--secondary">SYSTEM</p>
+      <a href="{% url 'admin:index' %}">Django 관리자</a>
+    </nav>
+
+    <section class="operations-main">
+      {% if messages %}
+        {% for message in messages %}<p class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}
+      {% endif %}
+      {% block content %}{% endblock %}
+    </section>
+  </div>
+</main>
+</body>
+</html>
