@@ -16,7 +16,7 @@
       </label>
     {% endfor %}
     {% for error in form.non_field_errors %}<p class="notice error">{{ error }}</p>{% endfor %}
-    {% if kind == 'gallery' and object.image %}<p class="muted">현재 이미지: <a href="{{ object.image.url }}">{{ object.image.name }}</a></p>{% endif %}
+    {% if kind == 'gallery' and object.image %}<p class="muted">현재 이미지: <a href="{{ image_url }}">{{ object.image.name }}</a></p>{% endif %}
     <div class="operations-form-actions">
       <a class="button secondary" href="{% url 'operations_content_list' kind %}">취소</a>
       <button class="button primary" type="submit">저장</button>
