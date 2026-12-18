@@ -176,7 +176,9 @@ def operations_content_list(request, kind):
             "delete_url": reverse(
                 "operations_content_delete", kwargs={"kind": kind, "object_id": obj.pk}
             ),
-            "image_url": obj.image.url if kind == "gallery" and obj.image else "",
+            "image_url": reverse(
+                "gallery_post_image", args=[obj.pk]
+            ) if kind == "gallery" and obj.image else "",
         }
         for obj in page_obj.object_list
     ]
@@ -234,4 +236,7 @@ def operations_content_delete(request, kind, object_id):
         "kind": kind,
         "title": config["title"],
         "object": obj,
+        "image_url": reverse(
+            "gallery_post_image", args=[obj.pk]
+        ) if kind == "gallery" and obj.image else "",
     })
