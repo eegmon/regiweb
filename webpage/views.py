@@ -174,6 +174,7 @@ def make_reservation(request, slot_id):
                         user=request.user,
                         attendee_name=form.cleaned_data["attendee_name"].strip(),
                         student_id=form.cleaned_data["student_id"].strip(),
+                        phone_number=form.cleaned_data["phone_number"].strip(),
                         status=status,
                     )
                 if reservation.status == Reservation.Status.WAITLISTED:
@@ -320,7 +321,11 @@ def reservation_dashboard(request):
     query = request.GET.get("q", "").strip()
     reservations = Reservation.objects.select_related("time_slot__program", "user")
     if query:
-        reservations = reservations.filter(Q(attendee_name__icontains=query) | Q(student_id__icontains=query))
+        reservations = reservations.filter(
+            Q(attendee_name__icontains=query)
+            | Q(student_id__icontains=query)
+            | Q(phone_number__icontains=query)
+        )
     reservations = reservations.order_by("time_slot__starts_at", "created_at")
     programs = Program.objects.prefetch_related("time_slots").all()
     program_data = []

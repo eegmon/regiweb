@@ -22,17 +22,17 @@
   <section class="panel">
     <h2>예약자 검색</h2>
     <form method="get" class="search-form">
-      <input type="search" name="q" value="{{ query }}" placeholder="이름 또는 학번">
+      <input type="search" name="q" value="{{ query }}" placeholder="이름, 학번 또는 전화번호">
       <button class="button primary" type="submit">검색</button>
       {% if query %}<a class="button secondary" href="{% url 'reservation_dashboard' %}">초기화</a>{% endif %}
     </form>
     {% if query %}
     <div class="table-wrap"><table>
-      <thead><tr><th>예약자</th><th>학번</th><th>프로그램 / 시간</th><th>상태</th><th>관리</th></tr></thead>
+      <thead><tr><th>예약자</th><th>학번</th><th>전화번호</th><th>프로그램 / 시간</th><th>상태</th><th>관리</th></tr></thead>
       <tbody>
       {% for reservation in reservations %}
         <tr>
-          <td>{{ reservation.attendee_name }}</td><td>{{ reservation.student_id }}</td>
+          <td>{{ reservation.attendee_name }}</td><td>{{ reservation.student_id }}</td><td>{{ reservation.phone_number|default:"—" }}</td>
           <td>{{ reservation.time_slot.program.title }}<br><small>{{ reservation.time_slot.starts_at|date:'Y.m.d H:i' }}</small></td>
           <td><span class="badge status-{{ reservation.status }}">{{ reservation.get_status_display }}</span></td>
           <td>
@@ -48,7 +48,7 @@
             {% else %}—{% endif %}
           </td>
         </tr>
-      {% empty %}<tr><td colspan="5">검색 결과가 없습니다.</td></tr>{% endfor %}
+      {% empty %}<tr><td colspan="6">검색 결과가 없습니다.</td></tr>{% endfor %}
       </tbody>
     </table></div>
     {% endif %}
@@ -85,11 +85,11 @@
             <button class="button primary" type="submit">시간대 저장</button>
           </form>
           <div class="table-wrap"><table>
-            <thead><tr><th>예약자</th><th>학번</th><th>상태</th><th>신청 시각</th><th>작업</th></tr></thead>
+            <thead><tr><th>예약자</th><th>학번</th><th>전화번호</th><th>상태</th><th>신청 시각</th><th>작업</th></tr></thead>
             <tbody>
             {% for reservation in data.reservations %}
               <tr>
-                <td>{{ reservation.attendee_name }}</td><td>{{ reservation.student_id }}</td>
+                <td>{{ reservation.attendee_name }}</td><td>{{ reservation.student_id }}</td><td>{{ reservation.phone_number|default:"—" }}</td>
                 <td><span class="badge status-{{ reservation.status }}">{{ reservation.get_status_display }}</span></td>
                 <td>{{ reservation.created_at|date:'m/d H:i' }}</td>
                 <td>
@@ -103,7 +103,7 @@
                   {% else %}—{% endif %}
                 </td>
               </tr>
-            {% empty %}<tr><td colspan="5">예약자가 없습니다.</td></tr>{% endfor %}
+            {% empty %}<tr><td colspan="6">예약자가 없습니다.</td></tr>{% endfor %}
             </tbody>
           </table></div>
         </details>

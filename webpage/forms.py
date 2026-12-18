@@ -6,6 +6,11 @@ from .models import Program, ProgramTimeSlot
 class ReservationForm(forms.Form):
     attendee_name = forms.CharField(label="이름", max_length=100)
     student_id = forms.CharField(label="학번", max_length=30)
+    phone_number = forms.CharField(
+        label="전화번호",
+        max_length=20,
+        widget=forms.TelInput(attrs={"autocomplete": "tel", "placeholder": "010-1234-5678"}),
+    )
 
 
 class ProgramManagementForm(forms.ModelForm):

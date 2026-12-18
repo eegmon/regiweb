@@ -384,7 +384,7 @@
           }
           if (mealCode.value) params.set('MMEAL_SC_CODE', mealCode.value);
 
-          var apiUrl = 'https://open.neis.go.kr/open/api/hub/mealServiceDietInfo?' + params.toString();
+          var apiUrl = 'https://open.neis.go.kr/hub/mealServiceDietInfo?' + params.toString();
 
           fetch(apiUrl)
             .then(function (response) {

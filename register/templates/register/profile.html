@@ -1,0 +1,82 @@
+{% load static %}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>내 계정 | 레지스터</title>
+  <link rel="stylesheet" href="{% static 'css/reservations.css' %}">
+  <style>
+    .profile-hero{position:relative;overflow:hidden;padding:clamp(26px,5vw,52px);border-radius:26px;background:linear-gradient(125deg,#243fc4,#5476ff);color:#fff;box-shadow:0 20px 50px rgba(53,92,245,.2)}
+    .profile-hero:after{content:"";position:absolute;width:260px;height:260px;right:-60px;top:-110px;border:1px solid rgba(255,255,255,.2);border-radius:50%;box-shadow:0 0 0 30px rgba(255,255,255,.06),0 0 0 60px rgba(255,255,255,.04)}
+    .profile-hero .eyebrow{color:#d9e1ff}.profile-hero h1{position:relative;z-index:1;margin:8px 0;font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.04em}.profile-hero p:last-child{position:relative;z-index:1;margin:0;color:#e5eaff}
+    .profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:20px}
+    .profile-card{display:flex;flex-direction:column;align-items:flex-start;min-height:190px;padding:24px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:var(--shadow)}
+    .profile-card .icon{display:grid;place-items:center;width:44px;height:44px;margin-bottom:16px;border-radius:13px;background:#edf1ff;font-size:1.35rem}
+    .profile-card h2{margin:0 0 7px;font-size:1.15rem}.profile-card p{flex:1;margin:0 0 18px;color:var(--muted);font-size:.92rem}
+    .account-panel{display:flex;align-items:center;justify-content:space-between;gap:20px}
+    .account-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 36px;margin:18px 0 0}
+    .account-details div{min-width:0}.account-details dt{margin-bottom:4px;color:var(--muted);font-size:.82rem}.account-details dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+    .logout-form{margin:0}@media(max-width:600px){.account-panel{align-items:flex-start;flex-direction:column}.account-details{grid-template-columns:1fr;gap:14px}}
+  </style>
+</head>
+<body>
+<main class="page-shell">
+  <header class="page-header">
+    <a class="back-link" href="{% url 'main' %}">← 메인으로</a>
+    <form class="logout-form" method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <button class="button secondary" type="submit">로그아웃</button>
+    </form>
+  </header>
+
+  <section class="profile-hero">
+    <p class="eyebrow">MY REGISTER</p>
+    <h1>반가워요, {{ request.user.get_username }}님</h1>
+    <p>레지스터에서 내 활동과 계정 정보를 확인할 수 있어요.</p>
+  </section>
+
+  <section class="panel account-panel" aria-labelledby="account-info-title">
+    <div>
+      <p class="eyebrow">ACCOUNT</p>
+      <h2 id="account-info-title" style="margin:5px 0 0;">내 계정 정보</h2>
+      <dl class="account-details">
+        <div><dt>아이디</dt><dd>{{ request.user.get_username }}</dd></div>
+        <div><dt>이메일</dt><dd>{{ request.user.email|default:"등록된 이메일 없음" }}</dd></div>
+        <div><dt>가입일</dt><dd>{{ request.user.date_joined|date:"Y년 n월 j일" }}</dd></div>
+        <div><dt>계정 유형</dt><dd>{% if request.user.is_staff %}운영진{% else %}회원{% endif %}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="profile-grid" aria-label="계정 메뉴">
+    <article class="profile-card">
+      <span class="icon" aria-hidden="true">🎟️</span>
+      <h2>내 예약</h2>
+      <p>신청 상태를 확인하고 예약을 관리해요.</p>
+      <a class="button primary" href="{% url 'my_reservations' %}">예약 확인</a>
+    </article>
+    <article class="profile-card">
+      <span class="icon" aria-hidden="true">📅</span>
+      <h2>프로그램 둘러보기</h2>
+      <p>참여할 수 있는 동아리 프로그램을 찾아보세요.</p>
+      <a class="button secondary" href="{% url 'reservation_programs' %}">프로그램 보기</a>
+    </article>
+    {% if request.user.is_staff %}
+    <article class="profile-card">
+      <span class="icon" aria-hidden="true">🛠️</span>
+      <h2>예약 관리</h2>
+      <p>프로그램과 신청 내역을 운영진 메뉴에서 관리해요.</p>
+      <a class="button secondary" href="{% url 'reservation_dashboard' %}">예약 관리 열기</a>
+    </article>
+    <article class="profile-card">
+      <span class="icon" aria-hidden="true">⚙️</span>
+      <h2>Django 관리자</h2>
+      <p>사이트 데이터와 사용자 계정을 관리해요.</p>
+      <a class="button secondary" href="{% url 'admin:index' %}">관리자 페이지 열기</a>
+    </article>
+    {% endif %}
+  </section>
+</main>
+</body>
+</html>
