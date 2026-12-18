@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect
 from .forms import SignUpForm
 from django.contrib.auth.models import User
+from django.contrib.auth.decorators import login_required
 from django.urls import reverse
 
 
@@ -20,5 +21,11 @@ def signup_view(request):
 
     success = request.GET.get('success') == '1'
     return render(request, 'register/register.html', {'form': form, 'success': success})
+
+
+@login_required(login_url="login")
+def profile_view(request):
+    return render(request, "register/profile.html")
+
 
 # Create your views here.

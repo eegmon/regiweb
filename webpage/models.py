@@ -86,6 +86,7 @@ class Reservation(models.Model):
 	user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="program_reservations")
 	attendee_name = models.CharField(max_length=100, verbose_name="예약자 이름")
 	student_id = models.CharField(max_length=30, verbose_name="학번")
+	phone_number = models.CharField(max_length=20, blank=True, default="", verbose_name="전화번호")
 	status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
 	qr_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
 	created_at = models.DateTimeField(auto_now_add=True)

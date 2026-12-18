@@ -27,15 +27,18 @@ class ProgramReservationTests(TestCase):
 		response = self.client.post(reverse("make_reservation", args=[self.slot.pk]), {
 			"attendee_name": "첫 신청자",
 			"student_id": "10001",
+			"phone_number": "010-1234-5678",
 		})
 		self.assertRedirects(response, reverse("my_reservations"))
 		first = Reservation.objects.get(user=self.member)
 		self.assertEqual(first.status, Reservation.Status.PENDING)
+		self.assertEqual(first.phone_number, "010-1234-5678")
 
 		self.client.force_login(self.next_member)
 		self.client.post(reverse("make_reservation", args=[self.slot.pk]), {
 			"attendee_name": "대기 신청자",
 			"student_id": "10002",
+			"phone_number": "010-2345-6789",
 		})
 		waiting = Reservation.objects.get(user=self.next_member)
 		self.assertEqual(waiting.status, Reservation.Status.WAITLISTED)
@@ -46,6 +49,17 @@ class ProgramReservationTests(TestCase):
 		self.client.post(reverse("cancel_my_reservation", args=[first.pk]))
 		waiting.refresh_from_db()
 		self.assertEqual(waiting.status, Reservation.Status.PENDING)
+
+	def test_phone_number_is_required_for_reservation(self):
+		self.client.force_login(self.member)
+		response = self.client.post(reverse("make_reservation", args=[self.slot.pk]), {
+			"attendee_name": "신청자",
+			"student_id": "10003",
+		})
+
+		self.assertEqual(response.status_code, 200)
+		self.assertTrue(response.context["form"].has_error("phone_number"))
+		self.assertFalse(Reservation.objects.filter(user=self.member).exists())
 
 	def test_staff_approves_and_checks_in_with_qr(self):
 		reservation = Reservation.objects.create(
@@ -79,11 +93,17 @@ class ProgramReservationTests(TestCase):
 			user=self.member,
 			attendee_name="검색 대상",
 			student_id="10001",
+			phone_number="010-9876-5432",
 		)
 		self.client.force_login(self.staff)
 		response = self.client.get(reverse("reservation_dashboard"), {"q": "10001"})
 		self.assertEqual(response.status_code, 200)
 		self.assertContains(response, "검색 대상")
+		self.assertContains(response, "010-9876-5432")
+		phone_search_response = self.client.get(
+			reverse("reservation_dashboard"), {"q": "9876"}
+		)
+		self.assertContains(phone_search_response, "검색 대상")
 		expected_datetime = timezone.localtime(self.slot.starts_at).strftime("%Y-%m-%dT%H:%M")
 		self.assertContains(response, f'value="{expected_datetime}"')
 
@@ -97,6 +117,7 @@ class ProgramReservationTests(TestCase):
 			user=self.member,
 			attendee_name="예약자",
 			student_id="10001",
+			phone_number="010-9876-5432",
 			status=Reservation.Status.CONFIRMED,
 		)
 		self.client.force_login(self.next_member)
