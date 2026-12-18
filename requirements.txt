@@ -3,3 +3,4 @@ Django==5.2.14
 psycopg2-binary==2.9.12
 sqlparse==0.5.5
 tzdata==2026.2
+qrcode[pil]==8.2

@@ -1,0 +1,6 @@
+{% load static %}
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>예약 신청 | 레지스터</title><link rel="stylesheet" href="{% static 'css/reservations.css' %}"></head>
+<body><main class="page-shell narrow"><a class="back-link" href="{% url 'reservation_programs' %}">← 프로그램 목록</a><section class="panel"><p class="eyebrow">RESERVATION</p><h1>{{ slot.program.title }}</h1><p class="lead">{{ slot.starts_at|date:'Y.m.d (D) H:i' }} – {{ slot.ends_at|date:'H:i' }}</p><div class="stats"><span>정원 {{ slot.capacity }}명</span><span>예약 {{ occupied }}명</span><span>잔여 {{ remaining }}석</span><span>대기 {{ waiting }}명</span></div>
+  {% if messages %}{% for message in messages %}<p class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}{% endif %}
+  <p class="help-text">잔여석이 있으면 승인 대기 상태로 접수되고, 만석이면 대기 예약으로 등록됩니다. 예약 확정은 관리자 승인 후 가능합니다.</p>
+  <form method="post" class="form-card">{% csrf_token %}{% for field in form %}<label class="field">{{ field.label }}{{ field }}{% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}</label>{% endfor %}<button class="button primary full" type="submit">예약 신청</button></form></section></main></body></html>

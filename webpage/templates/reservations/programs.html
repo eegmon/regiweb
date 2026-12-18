@@ -1,0 +1,16 @@
+{% load static %}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>프로그램 예약 | 레지스터</title><link rel="stylesheet" href="{% static 'css/reservations.css' %}">
+</head>
+<body><main class="page-shell">
+  <header class="page-header"><div><p class="eyebrow">REGISTER · PROGRAMS</p><h1>동아리 프로그램 예약</h1><p>참여할 프로그램과 시간대를 선택해 예약하세요.</p></div><nav><a class="button secondary" href="{% url 'main' %}">메인</a>{% if user.is_authenticated %}<a class="button secondary" href="{% url 'my_reservations' %}">내 예약</a>{% endif %}{% if user.is_staff %}<a class="button" href="{% url 'reservation_dashboard' %}">관리</a>{% endif %}</nav></header>
+  {% if messages %}{% for message in messages %}<p class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}{% endif %}
+  {% for item in program_data %}
+  <section class="panel program-card"><div class="program-heading"><div><h2>{{ item.program.title }}</h2><p>{{ item.program.description|linebreaksbr }}</p></div><span class="badge {% if item.program.is_reservation_open %}open{% else %}closed{% endif %}">{% if item.program.is_reservation_open %}예약 접수 중{% else %}예약 마감{% endif %}</span></div>
+    {% if item.slots %}<div class="slot-grid">{% for data in item.slots %}<article class="slot-card"><div><strong>{{ data.slot.starts_at|date:'Y.m.d (D) H:i' }}–{{ data.slot.ends_at|date:'H:i' }}</strong><p>예약 {{ data.occupied }}/{{ data.slot.capacity }} · 잔여 {{ data.remaining }}석 · 대기 {{ data.waiting }}명</p></div>
+      {% if not data.slot.is_active %}<span class="muted">시간대 비활성</span>{% elif not item.program.is_reservation_open %}<span class="muted">예약 마감</span>{% elif data.slot.starts_at <= now %}<span class="muted">예약 종료</span>{% else %}<a class="button primary" href="{% url 'make_reservation' data.slot.id %}">{% if data.remaining %}예약 신청{% else %}대기 예약{% endif %}</a>{% endif %}</article>{% endfor %}</div>{% else %}<p class="empty">등록된 예약 시간대가 없습니다.</p>{% endif %}
+  </section>{% empty %}<section class="panel empty">아직 등록된 프로그램이 없습니다.</section>{% endfor %}
+</main></body></html>
