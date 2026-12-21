@@ -151,6 +151,9 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 STATIC_URL = '/static/'
 
+LOGIN_REDIRECT_URL = '/accounts/profile/'
+SESSION_COOKIE_AGE = 60 * 60 * 24
+
 STATIC_ROOT = os.path.join(BASE_DIR, 'static/')
 
 LOGGING = {
