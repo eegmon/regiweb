@@ -81,7 +81,7 @@ def meal_api(request):
         'MLSV_YMD': date,
         'KEY': api_key,
     })
-    api_url = 'https://open.neis.go.kr/open/api/hub/mealServiceDietInfo?' + params
+    api_url = 'https://open.neis.go.kr/hub/mealServiceDietInfo?' + params
 
     try:
         with urllib.request.urlopen(api_url, timeout=8) as response:
