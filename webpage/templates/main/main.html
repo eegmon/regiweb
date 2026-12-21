@@ -512,12 +512,19 @@
             headers: { 'Accept': 'application/json' }
           })
             .then(function (response) {
-              if (!response.ok) throw new Error('meal-request-failed');
-              return response.json();
+              return response.json().then(function (data) {
+                if (!response.ok) {
+                  return Promise.reject(data && data.error ? data.error : 'meal-request-failed');
+                }
+                return data;
+              });
             })
             .then(renderMeal)
-            .catch(function () {
-              renderRetryState('급식 정보를 원활하게 가져오지 못했습니다.');
+            .catch(function (error) {
+              var message = typeof error === 'string' && error !== 'meal-request-failed'
+                ? error
+                : '급식 정보를 원활하게 가져오지 못했습니다.';
+              renderRetryState(message);
             });
         }
 

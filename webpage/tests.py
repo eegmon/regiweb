@@ -1,11 +1,16 @@
 from datetime import timedelta
+import json
+import os
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import PopupNotice, Program, ProgramTimeSlot, Reservation
+from .admin import MealApiConfigurationAdminForm
+from .models import MealApiConfiguration, PopupNotice, Program, ProgramTimeSlot, Reservation
 
 
 class ProgramReservationTests(TestCase):
@@ -230,3 +235,35 @@ class PopupNoticeTests(TestCase):
 
 		self.assertIsNone(response.context["popup_notice"])
 		self.assertNotContains(response, 'id="popup-notice"')
+
+
+class MealApiTests(TestCase):
+	def setUp(self):
+		from .views import MEAL_CACHE
+
+		MEAL_CACHE.clear()
+
+	def tearDown(self):
+		from .views import MEAL_CACHE
+
+		MEAL_CACHE.clear()
+
+	@patch("webpage.views.urllib.request.urlopen")
+	def test_database_api_key_takes_precedence_over_environment(self, mock_urlopen):
+		MealApiConfiguration.objects.create(api_key="database-key")
+		mock_response = mock_urlopen.return_value.__enter__.return_value
+		mock_response.read.return_value = json.dumps({"mealServiceDietInfo": []}).encode()
+
+		with patch.dict(os.environ, {"NEIS_API_KEY": "environment-key"}):
+			response = self.client.get(reverse("meal_api"), {"date": "20261221"})
+
+		self.assertEqual(response.status_code, 200)
+		request_url = mock_urlopen.call_args.args[0]
+		self.assertEqual(parse_qs(urlsplit(request_url).query)["KEY"], ["database-key"])
+
+	def test_blank_admin_key_keeps_existing_database_key(self):
+		configuration = MealApiConfiguration.objects.create(api_key="saved-key")
+		form = MealApiConfigurationAdminForm(data={"api_key": ""}, instance=configuration)
+
+		self.assertTrue(form.is_valid(), form.errors)
+		self.assertEqual(form.cleaned_data["api_key"], "saved-key")
