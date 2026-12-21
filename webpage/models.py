@@ -17,6 +17,18 @@ class PopupNotice(models.Model):
 	updated_at = models.DateTimeField(auto_now=True)
 
 
+class MealApiConfiguration(models.Model):
+	id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+	api_key = models.CharField(max_length=255, verbose_name="NEIS API 키")
+
+	class Meta:
+		verbose_name = "급식 API 설정"
+		verbose_name_plural = "급식 API 설정"
+
+	def __str__(self):
+		return "NEIS 급식 API 설정"
+
+
 class Event(models.Model):
 	title = models.CharField(max_length=100)
 	description = models.TextField(blank=True)

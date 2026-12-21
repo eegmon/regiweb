@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 from io import BytesIO
 import qrcode
-from .models import Event
+from .models import Event, MealApiConfiguration
 import json
 import os
 import urllib.parse
@@ -63,7 +63,12 @@ def meal_api(request):
     if cached and timezone.now() < cached['expires_at']:
         return JsonResponse(cached['data'])
 
-    api_key = os.getenv('NEIS_API_KEY')
+    meal_api_configuration = MealApiConfiguration.objects.first()
+    api_key = (
+        meal_api_configuration.api_key
+        if meal_api_configuration and meal_api_configuration.api_key
+        else os.getenv('NEIS_API_KEY')
+    )
     if not api_key:
         return JsonResponse({'error': '급식 API 설정이 완료되지 않았습니다.'}, status=503)
 
