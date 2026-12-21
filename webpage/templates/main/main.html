@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!DOCTYPE html>
 {% load static %}
 <html lang="ko">
   <head>
@@ -97,131 +97,184 @@
         color: #fff;
         border-color: #0f172a;
       }
+
+      .meal-dialog {
+        width: min(92vw, 560px);
+      }
+
+      .meal-dialog__meta {
+        margin: 4px 0 0;
+        color: #64748b;
+        font-size: 0.92rem;
+      }
+
+      .meal-status,
+      .meal-result {
+        min-height: 220px;
+      }
+
+      .meal-status {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        text-align: center;
+      }
+
+      .meal-status__spinner {
+        width: 34px;
+        height: 34px;
+        border: 3px solid #e2e8f0;
+        border-top-color: #4c7cff;
+        border-radius: 50%;
+        animation: meal-spin 0.8s linear infinite;
+      }
+
+      @keyframes meal-spin {
+        to { transform: rotate(360deg); }
+      }
+
+      .meal-result__summary {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        padding-bottom: 14px;
+        margin-bottom: 14px;
+        border-bottom: 1px solid #e5e7eb;
+      }
+
+      .meal-result__name {
+        font-size: 1.12rem;
+        font-weight: 800;
+        color: #172a42;
+      }
+
+      .meal-result__calories {
+        flex: none;
+        border-radius: 999px;
+        padding: 5px 10px;
+        background: #eff6ff;
+        color: #315ea8;
+        font-size: 0.86rem;
+        font-weight: 700;
+      }
+
+      .meal-result__menu {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .meal-result__menu li {
+        padding: 9px 0;
+        border-bottom: 1px solid #f1f5f9;
+      }
+
+      .meal-result__menu li:last-child {
+        border-bottom: 0;
+      }
+
+      .meal-action-button {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        text-align: left;
+      }
+
+      .meal-action-button strong {
+        font-size: 1rem;
+      }
+
+      .meal-action-button small {
+        color: #64748b;
+        font-size: 0.78rem;
+        font-weight: 600;
+      }
+
+      @media (max-width: 560px) {
+        .popup-overlay {
+          align-items: flex-end;
+          padding: 0;
+        }
+
+        .meal-dialog {
+          width: 100%;
+          max-height: 82vh;
+          border-radius: 20px 20px 0 0;
+        }
+
+        .meal-result__summary {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+      }
     </style>
   </head>
   <body>
     {% if popup_notice %}
     <div class="popup-overlay" id="popup-notice" aria-hidden="true">
-      <div
-        class="popup-card"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="popup-notice-title"
-      >
-        {% if popup_notice.image %}
-        <img
-          class="popup-card__image"
-          src="{% url 'popup_notice_image' popup_notice.id %}"
-          alt="{{ popup_notice.title }}"
-        />
-        {% elif popup_notice.image_url %}
-        <img
-          class="popup-card__image"
-          src="{{ popup_notice.image_url }}"
-          alt="{{ popup_notice.title }}"
-        />
+      <div class="popup-card" role="dialog" aria-modal="true" aria-labelledby="popup-notice-title">
+        {% if popup_notice.image_url %}
+        <img class="popup-card__image" src="{{ popup_notice.image_url }}" alt="{{ popup_notice.title }}" />
         {% endif %}
         <div class="popup-card__header">
           <h2 id="popup-notice-title">{{ popup_notice.title }}</h2>
-          <button
-            type="button"
-            class="popup-card__close"
-            id="popup-notice-close"
-            aria-label="공지 닫기"
-          >
-            ×
-          </button>
+          <button type="button" class="popup-card__close" id="popup-notice-close" aria-label="공지 닫기">×</button>
         </div>
         <div class="popup-card__body">
           {{ popup_notice.content|linebreaksbr }}
           <div class="popup-card__actions">
-            <button
-              type="button"
-              class="popup-card__action popup-card__action--primary"
-              id="popup-notice-hide-today"
-            >
-              오늘 하루 보지 않기
-            </button>
-            <button
-              type="button"
-              class="popup-card__action"
-              id="popup-notice-close-secondary"
-            >
-              닫기
-            </button>
+            <button type="button" class="popup-card__action popup-card__action--primary" id="popup-notice-hide-today">오늘 하루 보지 않기</button>
+            <button type="button" class="popup-card__action" id="popup-notice-close-secondary">닫기</button>
           </div>
         </div>
       </div>
     </div>
     <script>
       (function () {
-        var popup = document.getElementById("popup-notice");
-        var closeButton = document.getElementById("popup-notice-close");
-        var hideTodayButton = document.getElementById(
-          "popup-notice-hide-today",
-        );
-        var closeSecondaryButton = document.getElementById(
-          "popup-notice-close-secondary",
-        );
-        var storageKey =
-          'popup-notice-{{ popup_notice.id }}-{{ popup_notice.updated_at|date:"YmdHis" }}-today';
-        var date = new Date();
-        var todayStamp = [
-          date.getFullYear(),
-          String(date.getMonth() + 1).padStart(2, "0"),
-          String(date.getDate()).padStart(2, "0"),
-        ].join("-");
+        var popup = document.getElementById('popup-notice');
+        var closeButton = document.getElementById('popup-notice-close');
+        var hideTodayButton = document.getElementById('popup-notice-hide-today');
+        var closeSecondaryButton = document.getElementById('popup-notice-close-secondary');
+        var storageKey = 'popup-notice-{{ popup_notice.id }}-{{ popup_notice.updated_at|date:"YmdHis" }}';
+        var todayKey = storageKey + '-today';
+        var todayStamp = new Date().toISOString().slice(0, 10);
+        var todayValue = todayStamp + ':dismissed';
 
-        if (
-          !popup ||
-          !closeButton ||
-          !hideTodayButton ||
-          !closeSecondaryButton
-        ) {
+        if (!popup || !closeButton || !hideTodayButton || !closeSecondaryButton) {
           return;
         }
 
-        try {
-          if (window.localStorage.getItem(storageKey) === todayStamp) {
-            return;
-          }
-        } catch (error) {
-          console.warn(
-            "Popup notice dismissal could not be read from local storage.",
-            error,
-          );
+        if (window.localStorage.getItem(storageKey) === 'dismissed' || window.localStorage.getItem(todayKey) === todayValue) {
+          return;
         }
 
-        popup.classList.add("is-visible");
-        popup.setAttribute("aria-hidden", "false");
+        popup.classList.add('is-visible');
+        popup.setAttribute('aria-hidden', 'false');
 
         function closePopup() {
-          popup.classList.remove("is-visible");
-          popup.setAttribute("aria-hidden", "true");
+          popup.classList.remove('is-visible');
+          popup.setAttribute('aria-hidden', 'true');
         }
 
         function hideForToday() {
           closePopup();
-          try {
-            window.localStorage.setItem(storageKey, todayStamp);
-          } catch (error) {
-            console.warn(
-              "Popup notice dismissal could not be saved to local storage.",
-              error,
-            );
-          }
+          window.localStorage.setItem(todayKey, todayValue);
         }
 
-        closeButton.addEventListener("click", closePopup);
-        closeSecondaryButton.addEventListener("click", closePopup);
-        hideTodayButton.addEventListener("click", hideForToday);
-        popup.addEventListener("click", function (event) {
+        closeButton.addEventListener('click', closePopup);
+        closeSecondaryButton.addEventListener('click', closePopup);
+        hideTodayButton.addEventListener('click', hideForToday);
+        popup.addEventListener('click', function (event) {
           if (event.target === popup) {
             closePopup();
           }
         });
-        document.addEventListener("keydown", function (event) {
-          if (event.key === "Escape") {
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') {
             closePopup();
           }
         });
@@ -230,81 +283,26 @@
     {% endif %}
 
     <div class="popup-overlay" id="popup-meal" aria-hidden="true">
-      <div
-        class="popup-card"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="popup-meal-title"
-      >
+      <div class="popup-card meal-dialog" role="dialog" aria-modal="true" aria-labelledby="popup-meal-title" aria-describedby="popup-meal-date">
         <div class="popup-card__header">
-          <h2 id="popup-meal-title">오늘의 급식 🍱</h2>
-          <button
-            type="button"
-            class="popup-card__close"
-            id="popup-meal-close"
-            aria-label="팝업 닫기"
-          >
-            ×
-          </button>
-        </div>
-        <div class="popup-card__body">
-          <form
-            id="meal-search-form"
-            style="
-              display: flex;
-              flex-wrap: wrap;
-              align-items: end;
-              gap: 12px;
-              margin-bottom: 20px;
-            "
-          >
-            <label style="display: grid; gap: 6px; flex: 1 1 140px">
-              시작일
-              <input type="date" id="meal-from-date" required />
-            </label>
-            <label style="display: grid; gap: 6px; flex: 1 1 140px">
-              종료일
-              <input type="date" id="meal-to-date" required />
-            </label>
-            <label style="display: grid; gap: 6px; flex: 1 1 120px">
-              식사 구분
-              <select id="meal-code">
-                <option value="">전체</option>
-                <option value="1">조식</option>
-                <option value="2">중식</option>
-                <option value="3">석식</option>
-              </select>
-            </label>
-            <button
-              type="submit"
-              class="popup-card__action popup-card__action--primary"
-            >
-              조회
-            </button>
-          </form>
-          <div
-            id="popup-meal-body"
-            aria-live="polite"
-            style="text-align: center; font-size: 1.1rem"
-          >
-            급식 정보를 불러오는 중입니다...
+          <div>
+            <h2 id="popup-meal-title">오늘의 급식 🍱</h2>
+            <p class="meal-dialog__meta" id="popup-meal-date"></p>
           </div>
+          <button type="button" class="popup-card__close" id="popup-meal-close" aria-label="팝업 닫기">×</button>
         </div>
+        <div class="popup-card__body" id="popup-meal-body" role="status" aria-live="polite"></div>
       </div>
     </div>
 
-    <div
-      class="top-auth-links"
-      style="
-        display: flex;
-        justify-content: flex-end;
-        gap: 12px;
-        padding: 16px 24px 0;
-      "
-    >
+    <div class="top-auth-links" style="display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px 0;">
       <a href="{% url 'main' %}" class="button link-button">메인 페이지</a>
+      {% if user.is_authenticated %}
+      <a href="{% url 'profile' %}" class="button link-button">프로필</a>
+      {% else %}
       <a href="{% url 'login' %}" class="button link-button">로그인</a>
       <a href="{% url 'signup' %}" class="button link-button">회원가입</a>
+      {% endif %}
     </div>
 
     <header class="hero" id="home">
@@ -312,8 +310,8 @@
         <p class="eyebrow">학교 코딩 동아리</p>
         <h1>레지스터</h1>
         <p class="hero-copy">
-          함께 배우고 성장하는 코딩 커뮤니티, 레지스터입니다. 프로그래밍
-          기초부터 프로젝트 제작까지 누구나 참여할 수 있어요.
+          함께 배우고 성장하는 코딩 커뮤니티, 레지스터입니다. 프로그래밍 기초부터 프로젝트 제작까지
+          누구나 참여할 수 있어요.
         </p>
         <div class="hero-actions">
           <a href="#about" class="button primary">동아리 소개</a>
@@ -327,8 +325,8 @@
         <div class="container">
           <h2>레지스터는 어떤 동아리인가요?</h2>
           <p>
-            레지스터는 학교 내 개발자 지망생들이 모여 서로의 지식을 나누고 실제
-            프로젝트를 만들어 보는 코딩 동아리입니다. 정기 세미나, 팀 프로젝트,
+            레지스터는 학교 내 개발자 지망생들이 모여 서로의 지식을 나누고
+            실제 프로젝트를 만들어 보는 코딩 동아리입니다. 정기 세미나, 팀 프로젝트,
             알고리즘 스터디를 통해 기본기를 다집니다.
           </p>
         </div>
@@ -338,17 +336,11 @@
         <div class="container grid">
           <article class="card">
             <h3>스터디</h3>
-            <p>
-              Python, Java, Web 등 다양한 주제로 기초부터 심화까지 함께
-              공부합니다.
-            </p>
+            <p>Python, Java, Web 등 다양한 주제로 기초부터 심화까지 함께 공부합니다.</p>
           </article>
           <article class="card">
             <h3>프로젝트</h3>
-            <p>
-              팀을 구성해 웹앱, 모바일 앱, AI/ML 시제품 등 실제 서비스를 만들어
-              봅니다.
-            </p>
+            <p>팀을 구성해 웹앱, 모바일 앱, AI/ML 시제품 등 실제 서비스를 만들어 봅니다.</p>
           </article>
           <article class="card">
             <h3>행사</h3>
@@ -361,13 +353,12 @@
           <div>
             <h2>지금 바로 함께 시작하세요</h2>
             <p>
-              레지스터는 코딩을 처음 시작하는 학생도 환영합니다. 궁금한 점은
-              언제든 문의해주세요.
+              레지스터는 코딩을 처음 시작하는 학생도 환영합니다. 궁금한 점은 언제든 문의해주세요.
             </p>
           </div>
           <div class="showcase-card">
             <h3>다음 모임</h3>
-            <p>동아리발표회</p>
+            <p>동아리 주 금요일 6, 7교시, 본관 4층 2학년 7반</p>
           </div>
         </div>
       </section>
@@ -378,40 +369,27 @@
         <h2>바로가기</h2>
         <div class="link-grid">
           <a href="{% url 'main' %}" class="button link-button">동아리 메인</a>
-          <button
-            type="button"
-            class="button link-button"
-            id="open-meal-popup"
-            style="cursor: pointer; text-align: center"
-          >
-            오늘의 급식 보기
+          <button type="button" class="button link-button meal-action-button" id="open-meal-popup">
+            <strong>오늘의 급식</strong>
+            <small id="meal-shortcut-date">메뉴 확인하기</small>
           </button>
-
-          <a href="{% url 'introduce' %}" class="button link-button"
-            >동아리 소개</a
-          >
-          <a href="{% url 'minigame' %}" class="button link-button"
-            >미니 게임 2</a
-          >
-          <a href="{% url 'guestbook' %}" class="button link-button"
-            >방명록 · Q&amp;A</a
-          >
-          <a href="{% url 'gallery_page' %}" class="button link-button"
-            >활동 갤러리</a
-          >
-          <a href="{% url 'signup' %}" class="button link-button">회원 가입</a>
-          <a href="{% url 'calendar' %}" class="button link-button">캘린더</a>
-          <a href="{% url 'reservation_programs' %}" class="button link-button"
-            >동아리 프로그램 예약</a
-          >
+          
+          <a href="{% url 'introduce' %}" class="button link-button">동아리 소개</a>
+          <a href="{% url 'minigame' %}" class="button link-button">미니 게임 2</a>
+          <a href="{% url 'guestbook' %}" class="button link-button">방명록 · Q&amp;A</a>
+          <a href="{% url 'gallery_page' %}" class="button link-button">활동 갤러리</a>
           {% if user.is_authenticated %}
-          <a href="{% url 'my_reservations' %}" class="button link-button"
-            >내 예약·QR 확인</a
-          >
-          {% endif %} {% if user.is_staff %}
-          <a href="{% url 'reservation_dashboard' %}" class="button link-button"
-            >예약 관리자</a
-          >
+          <a href="{% url 'profile' %}" class="button link-button">프로필</a>
+          {% else %}
+          <a href="{% url 'signup' %}" class="button link-button">회원 가입</a>
+          {% endif %}
+          <a href="{% url 'calendar' %}" class="button link-button">캘린더</a>
+          <a href="{% url 'reservation_programs' %}" class="button link-button">동아리 프로그램 예약</a>
+          {% if user.is_authenticated %}
+          <a href="{% url 'my_reservations' %}" class="button link-button">내 예약·QR 확인</a>
+          {% endif %}
+          {% if user.is_staff %}
+          <a href="{% url 'reservation_dashboard' %}" class="button link-button">예약 관리자</a>
           {% endif %}
         </div>
       </div>
@@ -420,175 +398,164 @@
     <footer class="footer">
       <div class="container footer-content">
         <p>레지스터 | 학교 코딩 동아리</p>
-        <p>
-          <a href="{% url 'privacy_policy' %}" style="font-weight: bold"
-            >개인정보처리방침</a
-          >
-        </p>
+        <p><a href="{% url 'privacy_policy' %}" style="font-weight: bold;">개인정보처리방침</a></p>
       </div>
     </footer>
 
     <script>
       (function () {
-        var mealPopup = document.getElementById("popup-meal");
-        var openMealBtn = document.getElementById("open-meal-popup");
-        var closeMealBtn = document.getElementById("popup-meal-close");
-        var mealBody = document.getElementById("popup-meal-body");
-        var mealSearchForm = document.getElementById("meal-search-form");
-        var mealFromDate = document.getElementById("meal-from-date");
-        var mealToDate = document.getElementById("meal-to-date");
-        var mealCode = document.getElementById("meal-code");
+        var mealPopup = document.getElementById('popup-meal');
+        var openMealBtn = document.getElementById('open-meal-popup');
+        var closeMealBtn = document.getElementById('popup-meal-close');
+        var mealBody = document.getElementById('popup-meal-body');
+        var mealDateLabel = document.getElementById('popup-meal-date');
+        var mealShortcutDate = document.getElementById('meal-shortcut-date');
 
-        if (
-          !mealPopup ||
-          !openMealBtn ||
-          !closeMealBtn ||
-          !mealBody ||
-          !mealSearchForm ||
-          !mealFromDate ||
-          !mealToDate ||
-          !mealCode
-        )
-          return;
+        if (!mealPopup || !openMealBtn || !closeMealBtn || !mealBody) return;
+
+        var today = new Date();
+        var yyyy = today.getFullYear();
+        var mm = String(today.getMonth() + 1).padStart(2, '0');
+        var dd = String(today.getDate()).padStart(2, '0');
+        var ymd = yyyy + mm + dd;
+        var humanDate = `${yyyy}년 ${Number(mm)}월 ${Number(dd)}일`;
+        mealDateLabel.textContent = humanDate;
+        mealShortcutDate.textContent = `${Number(mm)}월 ${Number(dd)}일 메뉴 확인`;
 
         function closeMealPopup() {
-          mealPopup.classList.remove("is-visible");
-          mealPopup.setAttribute("aria-hidden", "true");
+          mealPopup.classList.remove('is-visible');
+          mealPopup.setAttribute('aria-hidden', 'true');
+          document.body.style.overflow = '';
+          openMealBtn.focus();
         }
 
-        function formatLocalDate(date) {
-          var yyyy = date.getFullYear();
-          var mm = String(date.getMonth() + 1).padStart(2, "0");
-          var dd = String(date.getDate()).padStart(2, "0");
-          return yyyy + "-" + mm + "-" + dd;
-        }
-
-        function showMessage(message) {
-          mealBody.textContent = message;
-        }
-
-        function showMeals(rows) {
+        function renderStatus(message, icon, withSpinner) {
           mealBody.replaceChildren();
-
-          rows.forEach(function (row) {
-            var meal = document.createElement("section");
-            meal.style.marginBottom = "20px";
-
-            var heading = document.createElement("h3");
-            heading.style.cssText =
-              "font-size:1.05rem; margin:0 0 8px; color:#0f172a;";
-            heading.textContent =
-              row.MLSV_YMD + " · " + (row.MMEAL_SC_NM || "급식");
-            meal.appendChild(heading);
-
-            var dishes = document.createElement("p");
-            dishes.style.cssText =
-              "line-height:1.8; color:#334155; margin:0 0 8px; white-space:pre-wrap;";
-            dishes.textContent = (row.DDISH_NM || "")
-              .replace(/\([^)]*\)/g, "")
-              .replace(/<br\s*\/?>/gi, "\n")
-              .trim();
-            meal.appendChild(dishes);
-
-            if (row.CAL_INFO) {
-              var calories = document.createElement("p");
-              calories.style.cssText =
-                "font-size:0.9rem; color:#64748b; margin:0;";
-              calories.textContent = "총 칼로리: " + row.CAL_INFO;
-              meal.appendChild(calories);
-            }
-
-            mealBody.appendChild(meal);
-          });
+          var status = document.createElement('div');
+          status.className = 'meal-status';
+          if (withSpinner) {
+            var spinner = document.createElement('div');
+            spinner.className = 'meal-status__spinner';
+            spinner.setAttribute('aria-hidden', 'true');
+            status.appendChild(spinner);
+          } else {
+            var emoji = document.createElement('div');
+            emoji.textContent = icon;
+            emoji.setAttribute('aria-hidden', 'true');
+            emoji.style.fontSize = '2rem';
+            status.appendChild(emoji);
+          }
+          var text = document.createElement('p');
+          text.textContent = message;
+          status.appendChild(text);
+          mealBody.appendChild(status);
         }
 
-        function loadMeals() {
-          if (
-            !mealFromDate.value ||
-            !mealToDate.value ||
-            mealFromDate.value > mealToDate.value
-          ) {
-            showMessage("조회 기간을 확인해 주세요.");
+        function renderRetryState(message) {
+          renderStatus(message, '⚠️', false);
+          var retry = document.createElement('button');
+          retry.type = 'button';
+          retry.className = 'popup-card__action popup-card__action--primary';
+          retry.textContent = '다시 시도';
+          retry.addEventListener('click', loadMeal);
+          mealBody.querySelector('.meal-status').appendChild(retry);
+          retry.focus();
+        }
+
+        function renderMeal(data) {
+          mealBody.replaceChildren();
+          if (data.status === 'empty') {
+            renderStatus('오늘은 급식 정보가 없거나 주말·공휴일입니다.', '🍱', false);
             return;
           }
 
-          showMessage("🔄 급식 정보를 불러오는 중입니다...");
+          var dish = String(data.dish || '')
+            .replace(/<br\s*\/?>/gi, '\n')
+            .replace(/\([^)]*\)/g, '')
+            .replace(/[0-9]+\./g, '')
+            .trim();
+          var menuItems = dish.split(/\n|&nbsp;|<br>/i).map(function (item) {
+            return item.trim();
+          }).filter(Boolean);
 
-          var apiKey = "94b648e2e1334d8796b0339d2f5ebcef";
-          var params = new URLSearchParams({
-            KEY: apiKey,
-            Type: "json",
-            pIndex: "1",
-            pSize: "100",
-            ATPT_OFCDC_SC_CODE: "J10",
-            SD_SCHUL_CODE: "7530851",
-          });
+          var result = document.createElement('div');
+          result.className = 'meal-result';
+          var summary = document.createElement('div');
+          summary.className = 'meal-result__summary';
+          var name = document.createElement('div');
+          name.className = 'meal-result__name';
+          name.textContent = data.meal_name || '급식';
+          summary.appendChild(name);
 
-          if (mealFromDate.value === mealToDate.value) {
-            params.set("MLSV_YMD", mealFromDate.value.replace(/-/g, ""));
-          } else {
-            params.set("MLSV_FROM_YMD", mealFromDate.value.replace(/-/g, ""));
-            params.set("MLSV_TO_YMD", mealToDate.value.replace(/-/g, ""));
+          if (data.calories) {
+            var calories = document.createElement('div');
+            calories.className = 'meal-result__calories';
+            calories.textContent = `🔥 ${data.calories}`;
+            summary.appendChild(calories);
           }
-          if (mealCode.value) params.set("MMEAL_SC_CODE", mealCode.value);
 
-          var apiUrl =
-            "https://open.neis.go.kr/hub/mealServiceDietInfo?" +
-            params.toString();
+          var menu = document.createElement('ul');
+          menu.className = 'meal-result__menu';
+          menuItems.forEach(function (item) {
+            var menuItem = document.createElement('li');
+            menuItem.textContent = item;
+            menu.appendChild(menuItem);
+          });
+          result.appendChild(summary);
+          result.appendChild(menu);
+          mealBody.appendChild(result);
+        }
 
-          fetch(apiUrl)
+        function loadMeal() {
+          renderStatus('급식 정보를 불러오는 중입니다.', null, true);
+          fetch(`{% url 'meal_api' %}?date=${ymd}`, {
+            headers: { 'Accept': 'application/json' }
+          })
             .then(function (response) {
-              if (!response.ok) throw new Error("HTTP " + response.status);
+              if (!response.ok) throw new Error('meal-request-failed');
               return response.json();
             })
-            .then(function (data) {
-              var mealInfo = data.mealServiceDietInfo;
-              var rows =
-                mealInfo && mealInfo[1] && Array.isArray(mealInfo[1].row)
-                  ? mealInfo[1].row
-                  : [];
-
-              if (rows.length) {
-                showMeals(rows);
-              } else if (data.RESULT && data.RESULT.CODE === "INFO-200") {
-                showMessage("🍱 선택한 기간에는 급식 정보가 없습니다.");
-              } else {
-                console.error("급식 API 응답 오류:", data.RESULT || data);
-                showMessage(
-                  "❌ 급식 정보를 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.",
-                );
-              }
-            })
-            .catch(function (error) {
-              console.error("급식 API 에러:", error);
-              showMessage(
-                "❌ 급식 정보를 원활하게 가져오지 못했습니다. 네트워크를 확인해 주세요.",
-              );
+            .then(renderMeal)
+            .catch(function () {
+              renderRetryState('급식 정보를 원활하게 가져오지 못했습니다.');
             });
         }
 
-        closeMealBtn.addEventListener("click", closeMealPopup);
-        mealPopup.addEventListener("click", function (e) {
+        closeMealBtn.addEventListener('click', closeMealPopup);
+        mealPopup.addEventListener('click', function (e) {
           if (e.target === mealPopup) closeMealPopup();
         });
-        document.addEventListener("keydown", function (e) {
-          if (e.key === "Escape") closeMealPopup();
+
+        openMealBtn.addEventListener('click', function () {
+          mealPopup.classList.add('is-visible');
+          mealPopup.setAttribute('aria-hidden', 'false');
+          document.body.style.overflow = 'hidden';
+          closeMealBtn.focus();
+          loadMeal();
         });
 
-        mealSearchForm.addEventListener("submit", function (event) {
-          event.preventDefault();
-          loadMeals();
-        });
-
-        openMealBtn.addEventListener("click", function () {
-          mealPopup.classList.add("is-visible");
-          mealPopup.setAttribute("aria-hidden", "false");
-          mealFromDate.value = formatLocalDate(new Date());
-          mealToDate.value = mealFromDate.value;
-          mealCode.value = "";
-          loadMeals();
+        document.addEventListener('keydown', function (e) {
+          if (!mealPopup.classList.contains('is-visible')) return;
+          if (e.key === 'Escape') {
+            closeMealPopup();
+            return;
+          }
+          if (e.key === 'Tab') {
+            var focusable = Array.from(mealPopup.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'));
+            if (!focusable.length) return;
+            var first = focusable[0];
+            var last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
         });
       })();
     </script>
   </body>
 </html>
+

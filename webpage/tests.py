@@ -107,6 +107,33 @@ class ProgramReservationTests(TestCase):
 		expected_datetime = timezone.localtime(self.slot.starts_at).strftime("%Y-%m-%dT%H:%M")
 		self.assertContains(response, f'value="{expected_datetime}"')
 
+	def test_staff_can_filter_reservations_by_status(self):
+		pending = Reservation.objects.create(
+			time_slot=self.slot,
+			user=self.member,
+			attendee_name="승인 대기자",
+			student_id="10001",
+		)
+		Reservation.objects.create(
+			time_slot=self.slot,
+			user=self.next_member,
+			attendee_name="확정 예약자",
+			student_id="10002",
+			status=Reservation.Status.CONFIRMED,
+		)
+		self.client.force_login(self.staff)
+
+		response = self.client.get(
+			reverse("reservation_dashboard"), {"status": Reservation.Status.PENDING}
+		)
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(
+			list(response.context["reservations"].values_list("pk", flat=True)),
+			[pending.pk],
+		)
+		self.assertContains(response, 'option value="pending" selected')
+
 	def test_program_list_is_public_and_qr_is_limited_to_its_owner(self):
 		response = self.client.get(reverse("reservation_programs"))
 		self.assertEqual(response.status_code, 200)

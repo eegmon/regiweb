@@ -194,6 +194,10 @@ h1 {
   .showcase-inner {
     grid-template-columns: 1fr;
   }
+
+  .link-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 560px) {
@@ -204,5 +208,9 @@ h1 {
   .hero-actions {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .link-grid {
+    grid-template-columns: 1fr;
   }
 }

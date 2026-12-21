@@ -15,7 +15,7 @@
     </a>
     <nav class="admin-nav" aria-label="관리 메뉴">
       <a href="{% url 'operations_dashboard' %}"><span>⌂</span>운영 대시보드</a>
-      <a class="active" href="{% url 'reservation_dashboard' %}"><span>▦</span>예약 관리</a>
+      <a class="active" href="{% url 'reservation_dashboard' %}" aria-current="page"><span>▦</span>예약 관리</a>
       <a href="{% url 'reservation_programs' %}"><span>◫</span>예약 페이지</a>
       <a href="/admin/webpage/program/"><span>＋</span>프로그램 등록</a>
     </nav>
@@ -29,27 +29,38 @@
         <h1>예약 관리</h1>
         <p>프로그램과 시간대, 참가 신청을 한 곳에서 관리하세요.</p>
       </div>
-      <div class="admin-profile"><span class="profile-avatar">{{ user.username|first|upper }}</span><span><small>관리자</small><strong>{{ user.username }}</strong></span></div>
+      <div class="admin-header-actions">
+        <a class="button secondary" href="{% url 'reservation_programs' %}" target="_blank" rel="noopener">예약 페이지 미리보기</a>
+        <div class="admin-profile"><span class="profile-avatar">{{ user.username|first|upper }}</span><span><small>관리자</small><strong>{{ user.username }}</strong></span></div>
+      </div>
     </header>
 
     {% if messages %}<div class="message-stack">{% for message in messages %}<p class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
 
     <section class="stat-grid" aria-label="예약 현황">
       <article class="stat-card"><span class="stat-icon blue">◫</span><div><small>등록 프로그램</small><strong>{{ admin_stats.programs }}</strong></div></article>
-      <article class="stat-card"><span class="stat-icon amber">○</span><div><small>승인 대기</small><strong>{{ admin_stats.pending }}</strong></div></article>
-      <article class="stat-card"><span class="stat-icon green">✓</span><div><small>확정 예약</small><strong>{{ admin_stats.confirmed }}</strong></div></article>
-      <article class="stat-card"><span class="stat-icon violet">≡</span><div><small>대기자</small><strong>{{ admin_stats.waitlisted }}</strong></div></article>
+      <a class="stat-card stat-link" href="?status=pending#reservation-search"><span class="stat-icon amber">○</span><div><small>승인 대기 · 바로 보기</small><strong>{{ admin_stats.pending }}</strong></div></a>
+      <a class="stat-card stat-link" href="?status=confirmed#reservation-search"><span class="stat-icon green">✓</span><div><small>확정 예약 · 바로 보기</small><strong>{{ admin_stats.confirmed }}</strong></div></a>
+      <a class="stat-card stat-link" href="?status=waitlisted#reservation-search"><span class="stat-icon violet">≡</span><div><small>대기자 · 바로 보기</small><strong>{{ admin_stats.waitlisted }}</strong></div></a>
     </section>
 
-    <section class="admin-panel search-panel">
+    <section class="admin-panel search-panel" id="reservation-search">
       <div class="panel-heading"><div><p class="eyebrow">RESERVATION SEARCH</p><h2>예약자 찾기</h2></div></div>
       <form method="get" class="search-form">
-        <span class="search-icon">⌕</span>
-        <input type="search" name="q" value="{{ query }}" placeholder="이름, 학번 또는 전화번호로 검색">
-        <button class="button primary" type="submit">검색</button>
-        {% if query %}<a class="button secondary" href="{% url 'reservation_dashboard' %}">초기화</a>{% endif %}
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <label class="sr-only" for="reservation-query">예약자 이름, 학번 또는 전화번호</label>
+        <input id="reservation-query" type="search" name="q" value="{{ query }}" placeholder="이름, 학번 또는 전화번호">
+        <label class="sr-only" for="reservation-status">예약 상태</label>
+        <select id="reservation-status" name="status">
+          <option value="">모든 상태</option>
+          {% for value, label in status_choices %}<option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <button class="button primary" type="submit">조회</button>
+        {% if query or status_filter %}<a class="button secondary" href="{% url 'reservation_dashboard' %}">초기화</a>{% endif %}
       </form>
-      {% if query %}
+      <p class="search-hint">이름·학번·전화번호와 예약 상태를 함께 지정해 필요한 예약을 빠르게 찾을 수 있습니다.</p>
+      {% if query or status_filter %}
+      <p class="result-summary">조회 결과 <strong>{{ reservations.count }}</strong>건</p>
       <div class="table-wrap"><table>
         <thead><tr><th>예약자</th><th>학번</th><th>전화번호</th><th>프로그램 / 시간</th><th>상태</th><th>관리</th></tr></thead>
         <tbody>
@@ -77,8 +88,8 @@
       {% endif %}
     </section>
 
-    <div class="section-title"><div><p class="eyebrow">PROGRAMS &amp; SLOTS</p><h2>프로그램 운영</h2></div></div>
-    <section class="admin-panel admin-program">
+    <div class="section-title" id="program-operations"><div><p class="eyebrow">PROGRAMS &amp; SLOTS</p><h2>프로그램 운영</h2><p>프로그램 설정과 회차별 정원·예약자를 관리합니다.</p></div><a class="button primary" href="#new-program">새 프로그램 추가</a></div>
+    <section class="admin-panel admin-program" id="new-program">
       <header class="program-header">
         <div><span class="program-index">＋</span><div><h2>새 프로그램 추가</h2><p>프로그램을 등록한 뒤 예약 시간대를 추가하세요.</p></div></div>
       </header>

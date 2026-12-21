@@ -13,6 +13,11 @@ from io import BytesIO
 import qrcode
 from .models import Event
 import json
+import os
+import urllib.parse
+import urllib.request
+import urllib.error
+from datetime import datetime, timedelta
 
 from .models import PopupNotice, Program, ProgramTimeSlot, Reservation
 from .forms import ReservationForm, ProgramManagementForm, ProgramTimeSlotForm
@@ -41,6 +46,67 @@ def main_view(request):
         .first()
     )
     return render(request, 'main/main.html', {'popup_notice': popup_notice})
+
+
+MEAL_CACHE = {}
+
+
+def meal_api(request):
+    date = request.GET.get('date', timezone.localdate().strftime('%Y%m%d'))
+    try:
+        parsed_date = datetime.strptime(date, '%Y%m%d')
+    except ValueError:
+        return JsonResponse({'error': '유효하지 않은 날짜입니다.'}, status=400)
+
+    cache_key = date
+    cached = MEAL_CACHE.get(cache_key)
+    if cached and timezone.now() < cached['expires_at']:
+        return JsonResponse(cached['data'])
+
+    api_key = os.getenv('NEIS_API_KEY')
+    if not api_key:
+        return JsonResponse({'error': '급식 API 설정이 완료되지 않았습니다.'}, status=503)
+
+    params = urllib.parse.urlencode({
+        'Type': 'json',
+        'pIndex': 1,
+        'pSize': 10,
+        'ATPT_OFCDC_SC_CODE': 'J10',
+        'SD_SCHUL_CODE': '7530851',
+        'MLSV_YMD': date,
+        'KEY': api_key,
+    })
+    api_url = 'https://open.neis.go.kr/open/api/hub/mealServiceDietInfo?' + params
+
+    try:
+        with urllib.request.urlopen(api_url, timeout=8) as response:
+            data = json.loads(response.read().decode('utf-8'))
+    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, json.JSONDecodeError):
+        return JsonResponse({'error': '급식 정보를 가져오지 못했습니다.'}, status=502)
+
+    meals = data.get('mealServiceDietInfo')
+    if not meals:
+        result = {'status': 'empty', 'date': date}
+    else:
+        rows = meals[1].get('row', []) if len(meals) > 1 else []
+        rows = [row for row in rows if row.get('MLSV_YMD') == date]
+        if not rows:
+            result = {'status': 'empty', 'date': date}
+        else:
+            row = rows[0]
+            result = {
+                'status': 'ok',
+                'date': date,
+                'meal_name': row.get('MMEAL_SC_NM', ''),
+                'dish': row.get('DDISH_NM', ''),
+                'calories': row.get('CAL_INFO', ''),
+            }
+
+    MEAL_CACHE[cache_key] = {
+        'expires_at': timezone.now() + timedelta(minutes=10),
+        'data': result,
+    }
+    return JsonResponse(result)
 
 def event_list(request):
     events = Event.objects.all()
@@ -326,6 +392,7 @@ def reservation_dashboard(request):
         return redirect("reservation_dashboard")
 
     query = request.GET.get("q", "").strip()
+    status_filter = request.GET.get("status", "").strip()
     reservations = Reservation.objects.select_related("time_slot__program", "user")
     if query:
         reservations = reservations.filter(
@@ -333,6 +400,8 @@ def reservation_dashboard(request):
             | Q(student_id__icontains=query)
             | Q(phone_number__icontains=query)
         )
+    if status_filter:
+        reservations = reservations.filter(status=status_filter)
     reservations = reservations.order_by("time_slot__starts_at", "created_at")
     programs = Program.objects.prefetch_related("time_slots").all()
     program_data = []
@@ -358,6 +427,8 @@ def reservation_dashboard(request):
         "new_program_form": ProgramManagementForm(),
         "reservations": reservations,
         "query": query,
+        "status_filter": status_filter,
+        "status_choices": Reservation.Status.choices,
         "admin_stats": {
             "programs": len(program_data),
             "pending": Reservation.objects.filter(status=Reservation.Status.PENDING).count(),
