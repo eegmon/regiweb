@@ -199,7 +199,9 @@ def _seat_counts(slot):
 
 
 def reservation_programs(request):
-    programs = Program.objects.prefetch_related("time_slots").all()
+    programs = Program.objects.prefetch_related("time_slots").order_by(
+        "display_order", "-created_at", "pk"
+    )
     program_data = []
     for program in programs:
         slots = []
@@ -413,7 +415,9 @@ def reservation_dashboard(request):
     if status_filter:
         reservations = reservations.filter(status=status_filter)
     reservations = reservations.order_by("time_slot__starts_at", "created_at")
-    programs = Program.objects.prefetch_related("time_slots").all()
+    programs = Program.objects.prefetch_related("time_slots").order_by(
+        "display_order", "-created_at", "pk"
+    )
     program_data = []
     for program in programs:
         slot_data = []

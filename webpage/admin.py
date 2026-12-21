@@ -45,7 +45,7 @@ class MealApiConfigurationAdmin(admin.ModelAdmin):
 
 @admin.register(Program)
 class ProgramAdmin(admin.ModelAdmin):
-	list_display = ('title', 'max_reservations', 'reservation_open', 'reservation_deadline')
+	list_display = ('title', 'display_order', 'max_reservations', 'reservation_open', 'reservation_deadline')
 	list_filter = ('reservation_open',)
 	search_fields = ('title', 'description')
 	inlines = [ProgramTimeSlotInline]

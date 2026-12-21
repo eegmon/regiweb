@@ -102,7 +102,7 @@
     {% for item in program_data %}
     <section class="admin-panel admin-program">
       <header class="program-header">
-        <div><span class="program-index">{{ forloop.counter|stringformat:"02d" }}</span><div><h2>{{ item.program.title }}</h2><p>{{ item.program.description|default:"프로그램 설명이 등록되지 않았습니다."|truncatechars:90 }}</p></div></div>
+        <div><span class="program-index">{{ forloop.counter|stringformat:"02d" }}</span><div><h2>{{ item.program.title }}</h2><p>{{ item.program.description|default:"프로그램 설명이 등록되지 않았습니다."|truncatechars:90 }}</p><small>표시 순서 {{ item.program.display_order }} · 숫자가 낮을수록 먼저 표시</small></div></div>
         <span class="badge {% if item.program.is_reservation_open %}open{% else %}closed{% endif %}">{% if item.program.is_reservation_open %}접수 중{% else %}마감{% endif %}</span>
       </header>
       <details class="settings-disclosure">

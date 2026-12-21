@@ -88,6 +88,72 @@ class ProgramReservationTests(TestCase):
 		reservation.refresh_from_db()
 		self.assertEqual(reservation.status, Reservation.Status.CHECKED_IN)
 
+	def test_qr_verification_requires_staff(self):
+		reservation = Reservation.objects.create(
+			time_slot=self.slot,
+			user=self.member,
+			attendee_name="예약자",
+			student_id="10001",
+			status=Reservation.Status.CONFIRMED,
+		)
+		verify_url = reverse("reservation_verify", args=[reservation.qr_token])
+
+		response = self.client.get(verify_url)
+		self.assertEqual(response.status_code, 302)
+
+		self.client.force_login(self.member)
+		self.assertEqual(self.client.get(verify_url).status_code, 302)
+		self.assertEqual(self.client.post(verify_url).status_code, 302)
+		reservation.refresh_from_db()
+		self.assertEqual(reservation.status, Reservation.Status.CONFIRMED)
+
+		self.client.force_login(self.staff)
+		self.assertEqual(self.client.get(verify_url).status_code, 200)
+
+	def test_staff_can_cancel_reservation(self):
+		reservation = Reservation.objects.create(
+			time_slot=self.slot,
+			user=self.member,
+			attendee_name="예약자",
+			student_id="10001",
+		)
+		self.client.force_login(self.staff)
+
+		response = self.client.post(
+			reverse("manage_reservation_status", args=[reservation.pk]),
+			{"action": "cancel"},
+		)
+
+		self.assertRedirects(response, reverse("reservation_dashboard"))
+		reservation.refresh_from_db()
+		self.assertEqual(reservation.status, Reservation.Status.CANCELLED)
+
+	def test_staff_can_change_program_display_order(self):
+		second_program = Program.objects.create(
+			title="두 번째 프로그램",
+			display_order=1,
+		)
+		self.client.force_login(self.staff)
+		response = self.client.post(reverse("reservation_dashboard"), {
+			"action": "save_program",
+			"program_id": self.program.pk,
+			"title": self.program.title,
+			"description": "",
+			"display_order": "2",
+			"max_reservations": "1",
+			"reservation_open": "on",
+			"reservation_deadline": "",
+		})
+		self.assertRedirects(response, reverse("reservation_dashboard"))
+		self.program.refresh_from_db()
+		self.assertEqual(self.program.display_order, 2)
+
+		response = self.client.get(reverse("reservation_programs"))
+		self.assertEqual(
+			[entry["program"].pk for entry in response.context["program_data"]],
+			[second_program.pk, self.program.pk],
+		)
+
 	def test_only_staff_can_open_management_dashboard(self):
 		self.client.force_login(self.member)
 		response = self.client.get(reverse("reservation_dashboard"))
@@ -166,6 +232,7 @@ class ProgramReservationTests(TestCase):
 			"program_id": self.program.pk,
 			"title": self.program.title,
 			"description": "워크숍 안내",
+			"display_order": "0",
 			"max_reservations": "5",
 			"reservation_deadline": "",
 			"reservation_open": "on",

@@ -18,7 +18,14 @@ class ReservationForm(forms.Form):
 class ProgramManagementForm(forms.ModelForm):
     class Meta:
         model = Program
-        fields = ("title", "description", "max_reservations", "reservation_open", "reservation_deadline")
+        fields = (
+            "title",
+            "description",
+            "display_order",
+            "max_reservations",
+            "reservation_open",
+            "reservation_deadline",
+        )
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3}),
             "reservation_deadline": forms.DateTimeInput(
