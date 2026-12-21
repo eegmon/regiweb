@@ -267,3 +267,40 @@ class MealApiTests(TestCase):
 
 		self.assertTrue(form.is_valid(), form.errors)
 		self.assertEqual(form.cleaned_data["api_key"], "saved-key")
+
+	@patch("webpage.views.urllib.request.urlopen")
+	def test_returns_all_meals_for_requested_date(self, mock_urlopen):
+		rows = [
+			{
+				"MLSV_YMD": "20261221",
+				"MMEAL_SC_CODE": str(code),
+				"MMEAL_SC_NM": name,
+				"DDISH_NM": f"{name} 메뉴",
+				"CAL_INFO": f"{code} kcal",
+			}
+			for code, name in ((3, "석식"), (1, "조식"), (2, "중식"))
+		]
+		rows.append({
+			"MLSV_YMD": "20261220",
+			"MMEAL_SC_CODE": "2",
+			"MMEAL_SC_NM": "중식",
+			"DDISH_NM": "다른 날짜",
+			"CAL_INFO": "",
+		})
+		mock_response = mock_urlopen.return_value.__enter__.return_value
+		mock_response.read.return_value = json.dumps({
+			"mealServiceDietInfo": [{}, {"row": rows}],
+		}).encode()
+		MealApiConfiguration.objects.create(api_key="database-key")
+
+		response = self.client.get(reverse("meal_api"), {"date": "20261221"})
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(
+			[meal["meal_name"] for meal in response.json()["meals"]],
+			["조식", "중식", "석식"],
+		)
+		self.assertEqual(
+			[meal["dish"] for meal in response.json()["meals"]],
+			["조식 메뉴", "중식 메뉴", "석식 메뉴"],
+		)

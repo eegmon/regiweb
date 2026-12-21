@@ -108,9 +108,20 @@
         font-size: 0.92rem;
       }
 
-      .meal-status,
-      .meal-result {
+      .meal-status {
         min-height: 220px;
+      }
+
+      .meal-results {
+        display: grid;
+        gap: 14px;
+      }
+
+      .meal-result {
+        padding: 16px;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        background: #fff;
       }
 
       .meal-status {
@@ -469,41 +480,46 @@
             return;
           }
 
-          var dish = String(data.dish || '')
-            .replace(/<br\s*\/?>/gi, '\n')
-            .replace(/\([^)]*\)/g, '')
-            .replace(/[0-9]+\./g, '')
-            .trim();
-          var menuItems = dish.split(/\n|&nbsp;|<br>/i).map(function (item) {
-            return item.trim();
-          }).filter(Boolean);
+          var results = document.createElement('div');
+          results.className = 'meal-results';
+          (data.meals || []).forEach(function (meal) {
+            var dish = String(meal.dish || '')
+              .replace(/<br\s*\/?>/gi, '\n')
+              .replace(/\([^)]*\)/g, '')
+              .replace(/[0-9]+\./g, '')
+              .trim();
+            var menuItems = dish.split(/\n|&nbsp;|<br>/i).map(function (item) {
+              return item.trim();
+            }).filter(Boolean);
 
-          var result = document.createElement('div');
-          result.className = 'meal-result';
-          var summary = document.createElement('div');
-          summary.className = 'meal-result__summary';
-          var name = document.createElement('div');
-          name.className = 'meal-result__name';
-          name.textContent = data.meal_name || '급식';
-          summary.appendChild(name);
+            var result = document.createElement('section');
+            result.className = 'meal-result';
+            var summary = document.createElement('div');
+            summary.className = 'meal-result__summary';
+            var name = document.createElement('div');
+            name.className = 'meal-result__name';
+            name.textContent = meal.meal_name || '급식';
+            summary.appendChild(name);
 
-          if (data.calories) {
-            var calories = document.createElement('div');
-            calories.className = 'meal-result__calories';
-            calories.textContent = `🔥 ${data.calories}`;
-            summary.appendChild(calories);
-          }
+            if (meal.calories) {
+              var calories = document.createElement('div');
+              calories.className = 'meal-result__calories';
+              calories.textContent = `🔥 ${meal.calories}`;
+              summary.appendChild(calories);
+            }
 
-          var menu = document.createElement('ul');
-          menu.className = 'meal-result__menu';
-          menuItems.forEach(function (item) {
-            var menuItem = document.createElement('li');
-            menuItem.textContent = item;
-            menu.appendChild(menuItem);
+            var menu = document.createElement('ul');
+            menu.className = 'meal-result__menu';
+            menuItems.forEach(function (item) {
+              var menuItem = document.createElement('li');
+              menuItem.textContent = item;
+              menu.appendChild(menuItem);
+            });
+            result.appendChild(summary);
+            result.appendChild(menu);
+            results.appendChild(result);
           });
-          result.appendChild(summary);
-          result.appendChild(menu);
-          mealBody.appendChild(result);
+          mealBody.appendChild(results);
         }
 
         function loadMeal() {

@@ -98,13 +98,18 @@ def meal_api(request):
         if not rows:
             result = {'status': 'empty', 'date': date}
         else:
-            row = rows[0]
+            rows.sort(key=lambda row: row.get('MMEAL_SC_CODE', ''))
             result = {
                 'status': 'ok',
                 'date': date,
-                'meal_name': row.get('MMEAL_SC_NM', ''),
-                'dish': row.get('DDISH_NM', ''),
-                'calories': row.get('CAL_INFO', ''),
+                'meals': [
+                    {
+                        'meal_name': row.get('MMEAL_SC_NM', ''),
+                        'dish': row.get('DDISH_NM', ''),
+                        'calories': row.get('CAL_INFO', ''),
+                    }
+                    for row in rows
+                ],
             }
 
     MEAL_CACHE[cache_key] = {
